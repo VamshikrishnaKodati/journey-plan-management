@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": [
+    "./.opencode/node_modules/@dietrichgebert/ponytail/.opencode/plugins/ponytail.mjs"
+  ],
+  "instructions": [".opencode/skills/ponytail/SKILL.md"],
+  "command": {
+    "journey-review": {
+      "description": "Review Journey Plan using Ponytail full, Unslop, and Playwright",
+      "template": "Apply ponytail full and unslop to this Journey Plan project. Read README.md and docs/requirements.md. Reuse existing architecture. Run npm test, npm run build, and npm run test:e2e. Use playwright-cli for browser inspection; preserve offline actions and authorization. Report only verified results. $ARGUMENTS"
+    }
+  }
+}

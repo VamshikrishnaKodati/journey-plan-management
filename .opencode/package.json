@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "dependencies": {
+    "@dietrichgebert/ponytail": "5.3.3",
+    "@opencode-ai/plugin": "1.19.4"
+  }
+}

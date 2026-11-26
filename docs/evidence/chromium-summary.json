@@ -1,0 +1,740 @@
+{
+  "source": "Playwright Chromium assignment review",
+  "stats": {
+    "startTime": "2026-11-26T15:21:04.960Z",
+    "duration": 272415.137,
+    "expected": 64,
+    "skipped": 2,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "browserVersion": "158.0.8127.18",
+  "testCases": [
+    {
+      "title": "TS-001 admin creates, schedules and activates a five-customer plan",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 5336
+        }
+      ]
+    },
+    {
+      "title": "TS-001 admin creates, schedules and activates a five-customer plan",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 5452
+        }
+      ]
+    },
+    {
+      "title": "TS-001 admin creates, schedules and activates a five-customer plan",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 5152
+        }
+      ]
+    },
+    {
+      "title": "TS-002/003/004 assigned visits and customer details are readable",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3484
+        }
+      ]
+    },
+    {
+      "title": "TS-002/003/004 assigned visits and customer details are readable",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2485
+        }
+      ]
+    },
+    {
+      "title": "TS-002/003/004 assigned visits and customer details are readable",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2346
+        }
+      ]
+    },
+    {
+      "title": "TS-005 visit completion, notes and sales order persist after reload",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2116
+        }
+      ]
+    },
+    {
+      "title": "TS-005 visit completion, notes and sales order persist after reload",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2708
+        }
+      ]
+    },
+    {
+      "title": "TS-005 visit completion, notes and sales order persist after reload",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2633
+        }
+      ]
+    },
+    {
+      "title": "TS-006/007 empty assignment and future plan visibility",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1746
+        }
+      ]
+    },
+    {
+      "title": "TS-006/007 empty assignment and future plan visibility",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1847
+        }
+      ]
+    },
+    {
+      "title": "TS-006/007 empty assignment and future plan visibility",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2983
+        }
+      ]
+    },
+    {
+      "title": "TS-008/010 responsive layout and 44px touch controls",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1766
+        }
+      ]
+    },
+    {
+      "title": "TS-008/010 responsive layout and 44px touch controls",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2088
+        }
+      ]
+    },
+    {
+      "title": "TS-008/010 responsive layout and 44px touch controls",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1861
+        }
+      ]
+    },
+    {
+      "title": "sales role cannot access administration API or other user visits",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1303
+        }
+      ]
+    },
+    {
+      "title": "sales role cannot access administration API or other user visits",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1789
+        }
+      ]
+    },
+    {
+      "title": "sales role cannot access administration API or other user visits",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1539
+        }
+      ]
+    },
+    {
+      "title": "offline visit survives reload and syncs exactly once after reconnection",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2901
+        }
+      ]
+    },
+    {
+      "title": "offline visit survives reload and syncs exactly once after reconnection",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3215
+        }
+      ]
+    },
+    {
+      "title": "offline visit survives reload and syncs exactly once after reconnection",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3536
+        }
+      ]
+    },
+    {
+      "title": "invalid login shows a useful error",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1229
+        }
+      ]
+    },
+    {
+      "title": "invalid login shows a useful error",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1592
+        }
+      ]
+    },
+    {
+      "title": "invalid login shows a useful error",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1443
+        }
+      ]
+    },
+    {
+      "title": "a visit saved during a slow sync remains saved after the response arrives",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2312
+        }
+      ]
+    },
+    {
+      "title": "a visit saved during a slow sync remains saved after the response arrives",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2563
+        }
+      ]
+    },
+    {
+      "title": "a visit saved during a slow sync remains saved after the response arrives",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3206
+        }
+      ]
+    },
+    {
+      "title": "conflicting offline changes remain available for recovery",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2039
+        }
+      ]
+    },
+    {
+      "title": "conflicting offline changes remain available for recovery",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2082
+        }
+      ]
+    },
+    {
+      "title": "conflicting offline changes remain available for recovery",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2499
+        }
+      ]
+    },
+    {
+      "title": "a conflicted visit does not block independent work or fresh customer data",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3404
+        }
+      ]
+    },
+    {
+      "title": "a conflicted visit does not block independent work or fresh customer data",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3404
+        }
+      ]
+    },
+    {
+      "title": "a conflicted visit does not block independent work or fresh customer data",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3782
+        }
+      ]
+    },
+    {
+      "title": "background refresh cannot silently overwrite a newer edit from an open visit form",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2334
+        }
+      ]
+    },
+    {
+      "title": "background refresh cannot silently overwrite a newer edit from an open visit form",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2281
+        }
+      ]
+    },
+    {
+      "title": "background refresh cannot silently overwrite a newer edit from an open visit form",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2352
+        }
+      ]
+    },
+    {
+      "title": "login, customer list, and visit dialog pass automated accessibility checks",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 5598
+        }
+      ]
+    },
+    {
+      "title": "login, customer list, and visit dialog pass automated accessibility checks",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4860
+        }
+      ]
+    },
+    {
+      "title": "login, customer list, and visit dialog pass automated accessibility checks",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 7165
+        }
+      ]
+    },
+    {
+      "title": "3G journey and customer detail performance observations",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2759
+        }
+      ]
+    },
+    {
+      "title": "3G journey and customer detail performance observations",
+      "project": "mobile-chromium",
+      "outcome": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "durationMs": 436
+        }
+      ]
+    },
+    {
+      "title": "3G journey and customer detail performance observations",
+      "project": "tablet-chromium",
+      "outcome": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "durationMs": 907
+        }
+      ]
+    },
+    {
+      "title": "admin dashboard has live counts and navigation to every module",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4733
+        }
+      ]
+    },
+    {
+      "title": "admin dashboard has live counts and navigation to every module",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4343
+        }
+      ]
+    },
+    {
+      "title": "admin dashboard has live counts and navigation to every module",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4009
+        }
+      ]
+    },
+    {
+      "title": "four-step route wizard configures assignments, customer sequence, schedule and review",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 9238
+        }
+      ]
+    },
+    {
+      "title": "four-step route wizard configures assignments, customer sequence, schedule and review",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4636
+        }
+      ]
+    },
+    {
+      "title": "four-step route wizard configures assignments, customer sequence, schedule and review",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4889
+        }
+      ]
+    },
+    {
+      "title": "customer maintenance, CSV preview, import and export work together",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 8253
+        }
+      ]
+    },
+    {
+      "title": "customer maintenance, CSV preview, import and export work together",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3896
+        }
+      ]
+    },
+    {
+      "title": "customer maintenance, CSV preview, import and export work together",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3864
+        }
+      ]
+    },
+    {
+      "title": "master records and user accounts can be maintained",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4493
+        }
+      ]
+    },
+    {
+      "title": "master records and user accounts can be maintained",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4867
+        }
+      ]
+    },
+    {
+      "title": "master records and user accounts can be maintained",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3295
+        }
+      ]
+    },
+    {
+      "title": "mobile route map, unplanned visit, customer context and admin progress are integrated",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 6184
+        }
+      ]
+    },
+    {
+      "title": "mobile route map, unplanned visit, customer context and admin progress are integrated",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 10253
+        }
+      ]
+    },
+    {
+      "title": "mobile route map, unplanned visit, customer context and admin progress are integrated",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 5980
+        }
+      ]
+    },
+    {
+      "title": "admin modules are responsive and pass automated accessibility checks",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 9659
+        }
+      ]
+    },
+    {
+      "title": "admin modules are responsive and pass automated accessibility checks",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 13025
+        }
+      ]
+    },
+    {
+      "title": "admin modules are responsive and pass automated accessibility checks",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 9955
+        }
+      ]
+    },
+    {
+      "title": "expired administrator sessions return to sign-in instead of stranding the user",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2136
+        }
+      ]
+    },
+    {
+      "title": "expired administrator sessions return to sign-in instead of stranding the user",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2374
+        }
+      ]
+    },
+    {
+      "title": "expired administrator sessions return to sign-in instead of stranding the user",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 2161
+        }
+      ]
+    },
+    {
+      "title": "a browser stuck on the legacy offline screen upgrades without losing pending visits or login",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3494
+        }
+      ]
+    },
+    {
+      "title": "a browser stuck on the legacy offline screen upgrades without losing pending visits or login",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3843
+        }
+      ]
+    },
+    {
+      "title": "a browser stuck on the legacy offline screen upgrades without losing pending visits or login",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 3991
+        }
+      ]
+    }
+  ]
+}
