@@ -23,7 +23,7 @@ TS-006 tests both no assignment and an assigned plan with no customers. TS-007 v
 These decisions fill gaps in the supplied requirements and remain subject to business review.
 
 1. **Business date:** Asia/Kolkata by default, configurable per deployment. Store a plan's date as a calendar date, not a browser timestamp. API authorization uses the server date.
-2. **Route validity versus assignment date:** reusable routes now carry validity dates, company/warehouse/vehicle dependencies, employee assignment and Daily/Weekly schedules. Dated Journey Plans snapshot those routes for the working day. Current and historical visits are preserved when templates change; future unvisited snapshots can be regenerated. Automatic travel/route optimization was not shown and is not inferred.
+2. **Route validity versus assignment date:** reusable routes now carry validity dates, company/warehouse/vehicle dependencies, employee assignment and Daily/Weekly/Monthly per-customer schedules. Dated Journey Plans snapshot those routes for the working day. Current and historical visits are preserved when templates change; future unvisited snapshots can be regenerated. Automatic travel/route optimization was not shown and is not inferred.
 3. **Multiple plans:** allow them; preserve plan names and separate visit IDs. A customer can have a distinct visit in each plan. Duplicate customers inside one plan are rejected.
 4. **Empty plans:** allow active empty plans to support the specified empty-state scenario. Display a different message for an empty assigned plan versus no assigned plan.
 5. **Visit/customer status:** pending, visited, missed, and zero sales describe the visit; Unplanned is a separate flag. Administrators maintain customer activation independently. Salespeople can add eligible company-scoped unplanned visits online and record downloaded visits offline.
@@ -44,3 +44,8 @@ Unslop audit: this workspace contained no pre-existing UI code. The supplied ref
 - Signature: route-stop numbering paired with the visit's plan name.
 
 Use a four-pixel spacing scale, neutral surfaces, one dark green accent, system fonts, semantic status text, aligned data, visible focus and reduced-motion support. Mobile actions have 44px minimum targets; checkbox labels provide the clickable target. No decorative animation, generated imagery, or downloaded fonts are needed.
+
+
+## Update 3 - Track Progress
+
+The monitoring report adds inclusive From/To dates; customer name/code search; Route, Salesperson, Journey Plan, Daily/Weekly/Monthly frequency and outcome filters; Search/Reset/Refresh; matching sales/completion summaries; sorting, pagination and full filtered export. Completion is Visited + Zero Sales; Pending/Missed are excluded. Read-only three-dot actions show visit details, notes, saved orders and timestamps. See [business rules](track-progress.md) and the [actual verification report](track-progress-review-2026-11-27.md).

@@ -1,3 +1,5 @@
+import { RecordActions } from "../modules/RecordActions";
+import { JourneyPlanRecord } from "../modules/JourneyPlanRecord";
 import React, { useEffect, useState } from "react";
 import { api, messageOf, type User } from "../data";
 import { dateLabel } from "../ui";
@@ -12,6 +14,8 @@ type AdminData = {
     assignee: string;
     status: string;
     customer_count: number;
+    user_id: number;
+    route_id: number | null;
   }[];
 };
 export function Admin({ user }: { user: User }) {
@@ -21,6 +25,10 @@ export function Admin({ user }: { user: User }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [record, setRecord] = useState<{
+    id: number;
+    mode: "view" | "edit";
+  } | null>(null);
   async function load() {
     setData(await api<AdminData>("/admin/data"));
   }
@@ -46,19 +54,6 @@ export function Admin({ user }: { user: User }) {
       setSelected([]);
       setNotice("Journey Plan saved");
       await load();
-    } catch (error) {
-      setError(messageOf(error));
-    } finally {
-      setBusy(false);
-    }
-  }
-  async function activate(id: number) {
-    setError("");
-    setBusy(true);
-    try {
-      await api(`/plans/${id}/activate`, {});
-      await load();
-      setNotice("Journey Plan activated");
     } catch (error) {
       setError(messageOf(error));
     } finally {
@@ -194,35 +189,75 @@ export function Admin({ user }: { user: User }) {
                 <p>Create the first assignment using the form.</p>
               </div>
             ) : (
-              data.plans.map((plan) => (
-                <article className="panel plan-card" key={plan.id}>
-                  <div className="section-title">
-                    <h3>{plan.name}</h3>
-                    <span className={`status ${plan.status}`}>
-                      {plan.status === "active" ? "Active" : "Draft"}
-                    </span>
-                  </div>
-                  <p>{plan.assignee}</p>
-                  <p className="subtle">{dateLabel(plan.scheduled_date)}</p>
-                  <div className="section-title">
-                    <span className="subtle">
-                      {plan.customer_count} customers
-                    </span>
-                    {plan.status === "draft" && (
-                      <button
-                        className="secondary"
-                        disabled={busy}
-                        onClick={() => activate(plan.id)}
-                      >
-                        Activate plan
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))
+              <div className="table-wrap panel">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Plan</th>
+                      <th>Employee</th>
+                      <th>Date</th>
+                      <th>Customers</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.plans.map((plan) => (
+                      <tr className="plan-card" key={plan.id}>
+                        <td>
+                          <h3>{plan.name}</h3>
+                        </td>
+                        <td>{plan.assignee}</td>
+                        <td>{dateLabel(plan.scheduled_date)}</td>
+                        <td>{plan.customer_count} customers</td>
+                        <td>
+                          <span className={`status ${plan.status}`}>
+                            {plan.status === "active"
+                              ? "Active"
+                              : "Inactive (draft)"}
+                          </span>
+                        </td>
+                        <td>
+                          <RecordActions
+                            kind="plans"
+                            id={plan.id}
+                            name={plan.name}
+                            active={plan.status === "active"}
+                            onView={() =>
+                              setRecord({ id: plan.id, mode: "view" })
+                            }
+                            onEdit={
+                              plan.route_id
+                                ? undefined
+                                : () => setRecord({ id: plan.id, mode: "edit" })
+                            }
+                            onChanged={async (message) => {
+                              setNotice(message);
+                              await load();
+                            }}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
         </div>
+      )}
+      {record && data && (
+        <JourneyPlanRecord
+          {...record}
+          users={data.users}
+          customers={data.customers}
+          onClose={() => setRecord(null)}
+          onSaved={async () => {
+            setRecord(null);
+            setNotice("Journey Plan updated");
+            await load();
+          }}
+        />
       )}
     </section>
   );

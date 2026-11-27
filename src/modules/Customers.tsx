@@ -1,3 +1,4 @@
+import { RecordActions, RecordDetails } from "./RecordActions";
 import { useState } from "react";
 import { api, messageOf } from "../data";
 import {
@@ -37,6 +38,7 @@ export function Customers() {
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Partial<Customer> | null>(null);
   const [notice, setNotice] = useState("");
+  const [viewing, setViewing] = useState<Customer | null>(null);
   const [busy, setBusy] = useState(false);
   const [csv, setCsv] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -48,7 +50,7 @@ export function Customers() {
     try {
       await api(`/admin/customers${editing?.id ? `/${editing.id}` : ""}`, {
         ...values,
-        active: values.active === "on",
+        active: editing?.id ? !!editing.active : values.active === "on",
       });
       setEditing(null);
       setNotice("Customer saved");
@@ -164,15 +166,21 @@ export function Customers() {
                     </span>
                   </td>
                   <td>
-                    <button
-                      className="secondary"
-                      onClick={() => {
+                    <RecordActions
+                      kind="customers"
+                      id={customer.id}
+                      name={customer.name}
+                      active={!!customer.active}
+                      onView={() => setViewing(customer)}
+                      onEdit={() => {
                         setError("");
                         setEditing(customer);
                       }}
-                    >
-                      Edit customer
-                    </button>
+                      onChanged={async (message) => {
+                        setNotice(message);
+                        await reload();
+                      }}
+                    />
                   </td>
                 </tr>
               ))}
@@ -181,6 +189,21 @@ export function Customers() {
         </div>
       ) : (
         <Empty />
+      )}
+      {viewing && (
+        <RecordDetails
+          title="Customer details"
+          onClose={() => setViewing(null)}
+          fields={[
+            ...fields.map(
+              ([key, label]) =>
+                [label, viewing[key]] as [string, React.ReactNode],
+            ),
+            ["Company", viewing.company_name],
+            ["Stockist", viewing.stockist_name],
+            ["Status", viewing.active ? "Active" : "Inactive"],
+          ]}
+        />
       )}
       {editing && (
         <Modal
@@ -264,9 +287,15 @@ export function Customers() {
                 type="checkbox"
                 name="active"
                 defaultChecked={!!editing.active}
+                disabled={!!editing.id}
               />
               Active customer
             </label>
+            {editing.id && (
+              <p className="subtle small">
+                Change status from the listing's Actions menu.
+              </p>
+            )}
             <button className="primary full" disabled={busy}>
               {busy ? "Saving…" : "Save customer"}
             </button>

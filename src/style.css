@@ -419,6 +419,9 @@ label + label,
   gap: 32px;
   align-items: start;
 }
+.admin-grid > * {
+  min-width: 0;
+}
 .plan-form > label,
 .plan-form > .field-row {
   margin-bottom: 24px;
@@ -713,6 +716,17 @@ dd {
   padding: 0;
   color: inherit;
 }
+.visit-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.visit-dialog > .dialog-header {
+  flex: none;
+}
+.visit-dialog > .dialog-body {
+  overflow-y: auto;
+}
 .visit-dialog::backdrop {
   background: #14271b73;
 }
@@ -985,6 +999,8 @@ footer {
   .visit-tabs {
     margin-left: -4px;
     margin-right: -4px;
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
   .visit-tabs button {
     padding: 12px;

@@ -4,7 +4,7 @@ import { createApp } from "../server/app.js";
 
 // Public documentation media always uses disposable, synthetic data.
 process.env.DEMO_PASSWORD = "JourneyDemo!2026";
-const app = await createApp({ dbPath: ":memory:" });
+const app = await createApp({ databaseUrl: "", dbPath: ":memory:" });
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined,
 });
@@ -15,7 +15,7 @@ let salesContext;
 try {
   await app.listen({ host: "127.0.0.1", port: 0 });
   const origin = `http://127.0.0.1:${app.server.address().port}`;
-  app.db
+  await app.db
     .prepare(
       "UPDATE customers SET latitude=23.52+id*0.001,longitude=87.31+id*0.001",
     )
@@ -67,7 +67,16 @@ try {
   });
   await bootstrap.request.get(`${origin}/api/today`);
   await bootstrap.close();
+  await adminContext.clearCookies();
   await page.goto(origin);
+  await page.getByLabel("Username", { exact: true }).fill("admin_test");
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill(process.env.DEMO_PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
+  ).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Administration modules" });
   const hold = () => page.waitForTimeout(1400); // Deliberate reading time in the walkthrough.
   for (const [label, file, heading] of [
@@ -93,13 +102,26 @@ try {
       ).toBeVisible();
     await hold();
     await page.screenshot({ path: `${folder}/${file}.png`, fullPage: true });
+    if (label === "Customers") {
+      await page
+        .getByRole("button", { name: /^Actions for / })
+        .first()
+        .click();
+      await page.getByRole("menuitem", { name: "View", exact: true }).waitFor();
+      await page.screenshot({
+        path: `${folder}/action-menu.png`,
+        fullPage: false,
+      });
+      await page.keyboard.press("Escape");
+    }
   }
   await nav.getByRole("button", { name: "Routes", exact: true }).click();
   await page
     .getByRole("row")
     .filter({ hasText: "Durgapur morning route" })
-    .getByRole("button", { name: "Edit route" })
+    .getByRole("button", { name: "Actions for Durgapur morning route" })
     .click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Route name", { exact: true })).toHaveValue(
     "Durgapur morning route",
   );
@@ -135,16 +157,17 @@ try {
     },
   });
   const mobile = await salesContext.newPage();
-  const authenticated = await salesContext.request.post(`${origin}/api/login`, {
-    headers: { "X-Journey-Request": "1" },
-    data: { username: "vansales_test01", password: process.env.DEMO_PASSWORD },
-  });
-  expect(authenticated.ok()).toBeTruthy();
   await mobile.goto(origin);
-  const customer = mobile.getByRole("button", {
-    name: "Open Raja Variety",
-    exact: true,
-  });
+  await mobile.getByLabel("Username", { exact: true }).fill("vansales_test01");
+  await mobile
+    .getByLabel("Password", { exact: true })
+    .fill(process.env.DEMO_PASSWORD);
+  await mobile.getByRole("button", { name: "Sign in", exact: true }).click();
+  const customer = mobile
+    .getByRole("button")
+    .filter({
+      has: mobile.getByRole("heading", { name: "Raja Variety", exact: true }),
+    });
   await expect(customer).toBeVisible();
   await mobile.waitForTimeout(1600);
   await mobile.screenshot({

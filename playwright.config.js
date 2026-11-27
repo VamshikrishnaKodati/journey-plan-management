@@ -34,9 +34,12 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       PORT: "4173",
-      DB_PATH: "data/e2e.sqlite",
+      DATABASE_URL: "",
+      PGLITE_PATH: "data/e2e-pglite",
       DEMO_PASSWORD: "JourneyDemo!2026",
       LOGIN_RATE_LIMIT: "200",
+      E2E: "1",
+      E2E_SECRET: "e2e",
     },
     timeout: 30000,
   },

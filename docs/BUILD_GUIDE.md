@@ -10,12 +10,12 @@ Record that scope in [requirements.md](requirements.md) and [modules.md](modules
 
 ## 2. Choose the architecture and install dependencies
 
-Use React/TypeScript with Vite for the frontend, Fastify for the API and SQLite for storage. The same Node process serves the API and production frontend. Use Dexie for browser IndexedDB and Workbox for the offline shell.
+Use React/TypeScript with Vite for the frontend, Fastify for the API and PostgreSQL for storage (PGlite locally). The local Node process serves the API and frontend. Hosted Vercel Functions require a durable PostgreSQL connection. Use Dexie for browser IndexedDB and Workbox for the offline shell.
 
 ```mermaid
 flowchart TD
   Requirements[Requirements and reference workflows] --> Model[Data model and API contracts]
-  Model --> Server[Fastify and SQLite]
+  Model --> Server[Fastify and PostgreSQL]
   Model --> UI[React modules]
   UI --> Offline[IndexedDB outbox and PWA shell]
   Server --> Tests[API and browser tests]
@@ -32,7 +32,7 @@ Install Node.js 24+, then `npm ci`. The committed lockfile controls dependency v
 | Users / sessions    | Accounts, roles and authenticated access                         |
 | Master records      | Companies, warehouses, vehicles, employee roles and stockists    |
 | Customers           | Identity, address, contact, company and optional coordinates     |
-| Route templates     | Reusable validity, employee assignment and daily/weekly schedule |
+| Route templates     | Reusable validity, employee assignment and daily/weekly/monthly per-customer schedule |
 | Route customers     | Sequence, duration and priority                                  |
 | Dated plans / stops | Working-day snapshots and individual customer visits             |
 | Orders              | Simple sales records associated with visits                      |
@@ -40,7 +40,7 @@ Install Node.js 24+, then `npm ci`. The committed lockfile controls dependency v
 
 Keep templates separate from dated visits so editing a route cannot destroy historical work. Store money as integer paise. Use foreign keys and transactions to prevent partial plan/order saves. Implement additive migrations in `server/modules/schema.js`; initialize the original tables in `server/app.js`.
 
-Runtime SQLite files stay under ignored `data/`. Existing business records are preserved during migrations.
+Local PGlite data stays under ignored `data/`. The earlier SQLite database can be copied into an empty local store with `node scripts/import-local-sqlite.js`; the importer creates a consistent backup and verifies every table count. Existing records and credentials are preserved.
 
 ## 4. Add authentication and server authorization
 
@@ -60,12 +60,12 @@ For CSV, parse rows, preview validation errors, reject duplicates and commit onl
 
 `src/modules/RouteWizard.tsx` follows the reference workflow:
 
-1. Basic information: name/code, validity, company, warehouse, vehicle, role and employee.
-2. Customers: eligible selection, removal and duplicate prevention.
-3. Schedule: daily/weekly frequency, start time, sequence, duration and priority.
-4. Review: inspect the full configuration before saving.
+1. Basic information: name/code, validity, Country/State/City, company, warehouse, vehicle, role and employee.
+2. Frequency and customers: separate Daily/Weekly/Monthly buckets, searchable customer picker, counts, removal and duplicate prevention. A customer belongs to one bucket per route.
+3. Schedule: day-wise weekly cards, date-wise monthly grid, first-visit time with **Apply time to all**, per-customer time/duration/priority/sequence, and move/remove controls.
+4. Review: location, three frequency summaries and the complete customer timing table before saving.
 
-`server/modules/routes.js` validates company relationships, dates, weekday eligibility and schedule overlaps. Generate dated plans idempotently and preserve current/historical visits when templates change. Archive deleted routes rather than erasing recorded work.
+`server/modules/routes.js` validates company relationships, dates, location, weekday/date eligibility and schedule overlaps. Generate dated plans idempotently and preserve current/historical visits when templates change. Archive deleted routes rather than erasing recorded work. Weekly days and monthly dates are assigned per customer, not copied to every customer by default.
 
 ![Schedule configuration](media/route-schedule.png)
 
@@ -126,7 +126,7 @@ npm run test:chromium
 
 `tests/api.test.js` and `tests/modules.test.js` check access control, validation, atomicity, duplicate prevention and schedules. `tests/e2e/` checks the assignment scenarios and module/offline integration in real browsers.
 
-The browser test server uses port 4173 and `data/e2e.sqlite`. Fixtures reset that test database only. The recorded review passed 28 API checks and 64 browser checks, with two duplicate timing cases skipped. Physical one-handed usability remains manual. Read the [dated review](chromium-review-2026-11-26.md) for exact evidence and limitations.
+The browser test server uses port 4173 and `data/e2e-pglite/`. Fixtures reset that test database only. The current API/calendar suite contains 55 passing checks. The full browser suite passed 94 checks with 2 intentional skips and 0 failures across desktop, phone and tablet in 13.8 minutes. Physical one-handed usability remains manual. Read the [dated review](chromium-review-2026-11-26.md) for earlier evidence and limitations.
 
 ## 13. Capture screenshots and videos safely
 
@@ -144,6 +144,12 @@ See the [media gallery](media/README.md). Optionally set `CHROMIUM_EXECUTABLE_PA
 
 Use `npm start` and open `http://127.0.0.1:3001`. Select a different port, database or company timezone through environment variables. The app does not automatically load `.env` files.
 
-For a change, update the owning module, its documented business rule and the relevant behavioral checks. Preserve historical visits during schema/template changes. Back up SQLite consistently and never clear browser data with unsynced work.
+For a change, update the owning module, its documented business rule and the relevant behavioral checks. Preserve historical visits during schema/template changes. Back up the application database consistently and never clear browser data with unsynced work.
 
-The repository contains a local application, not a deployed production service. Hosting it requires managed accounts, HTTPS, secure cookies, backups, conflict support and checks on the intended physical devices.
+## 15. Deploy the web application and build the mobile client
+
+The web application is deployed on Vercel with Neon PostgreSQL. `api/index.mjs` forwards API requests to the existing Fastify app, and `vercel.json` rewrites `/api/*` to that function, serves `dist/` from the CDN and sets security/cache headers. Run `npm run db:setup` once against the production `DATABASE_URL`, set the production environment variables in Vercel, then `vercel --prod`.
+
+The Expo client in `mobile/` shares the API. It stores the Bearer token in SecureStore, caches today's stops for offline reading, and sends versioned visit updates with operation IDs. Point `EXPO_PUBLIC_API_URL` at the deployed URL or a LAN address. Administrator modules remain web-only.
+
+Deployment values, verification results and operational limits are in [deployment.md](deployment.md). Demo accounts remain public; replace them and arrange backups/conflict support before using real data, and validate the intended physical devices.

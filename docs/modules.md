@@ -5,16 +5,17 @@ The PDF, Word reference, all eight supplied screenshots, and the user's confirma
 | Module | Implemented behavior | Source / reason |
 | --- | --- | --- |
 | Administration shell | Dark sidebar, Dashboard, Customers, Users, Routes, Track Progress, Daily Plans, Master data, identity and logout | Shared application screenshots; modules stay independently navigable |
+| Record actions | Shared three-dot Actions menu, read-only View, existing Edit flows, confirmed activation/deactivation, permission checks and historical preservation across nine applicable modules | [Update 1 details](action-menus.md) |
 | Dashboard | Six live summary cards; visit breakdown; today's assignments; recent activity; navigation to underlying records | Dashboard screenshot; counts derive from database records |
 | Customers | Search by name/code/address; create/edit; active status; address, contact, company, stockist and customer-context fields | Customer screenshot and PDF test data |
 | CSV | Template, row preview/validation, duplicate detection, atomic confirmed import, export with spreadsheet formula escaping | Customer screenshot controls; safe bulk maintenance |
 | Users | Create/edit accounts, access roles, employee roles, password changes and account deactivation | Users navigation, PDF roles, assignment selectors |
 | Master data | Companies, warehouses, vehicles, employee roles and stockists; edit and safe deactivation | Route/company dependencies and Word stockist details |
 | Route directory | Searchable route table with code/company/validity/frequency/status/assignee; create/edit/delete | Route-list screenshot |
-| Basic route information | Name/code; validity dates; active status; company-dependent warehouse/vehicle; role-dependent primary employee | Word and route-creation screenshots |
-| Four-step wizard | Basic Information, Customers, Schedule, Review; Back/Next; retained values and validation | Route-creation screenshots |
-| Route customers | Company-scoped selection, removal, duplicate prevention and editable sequence | Customers step and schedule rows |
-| Scheduling | Daily/Weekly frequency; weekday selection; start time; duration, priority, computed visit time and order controls | Schedule screenshot, with explicit rules for unspecified behavior |
+| Basic route information | Name/code; validity dates; Country/State/City; active status; company-dependent warehouse/vehicle; role-dependent primary employee | Word and route-creation screenshots |
+| Four-step wizard | Basic Information, Frequency and customers, Schedule, Review; Back/Next; retained values and validation | Route-creation screenshots |
+| Route customers | Company-scoped selection, removal, duplicate prevention and editable sequence; each customer belongs to one Daily/Weekly/Monthly bucket | Customers step and schedule rows |
+| Scheduling | Frequency-first Daily/Weekly/Monthly buckets; day-wise weekly assignment; date-wise monthly assignment; per-customer time, duration, priority and sequence; first-visit time with Apply time to all; counts, date preview and due-only plan generation | [Update 2 scheduling rules](visit-scheduling.md) |
 | Review and maintenance | Configuration summary; edit; deactivate/reactivate; archive deletion with preserved visits | Review step and route-list actions |
 | Dated Journey Plans | Idempotent generation for eligible routes; explicit one-day plans remain supported | PDF dates plus route validity/frequency |
 | Mobile route overview | Route selector, total/visited/remaining counters, completion, refresh and stop sequence | Mobile screenshot |
@@ -22,7 +23,7 @@ The PDF, Word reference, all eight supplied screenshots, and the user's confirma
 | Map | Coordinate markers, visit selection, attribution, missing-location and unavailable-tile states | Word Map View |
 | Customer detail | Stockist, sector/town, categories, contact, frequency, schedule, priority, last order and average order | Word customer details |
 | Visit recording | Notes, completion/status, one-item sales order records, exact prices and order history | PDF FR-4 |
-| Track Progress | Date/salesperson/plan/outcome filters; totals, completion, visit details and CSV export | Navigation entry; operational interpretation of the unspecified tracking screen |
+| Track Progress | Inclusive date range; customer/route/salesperson/plan/frequency/outcome filters; matching sales/completion summaries; sorting/pagination; read-only three-dot visit, order and notes details; full filtered CSV | [Update 3 monitoring rules](track-progress.md) |
 | Offline | Downloaded visits; durable notes/orders outbox; safe retries; independent synchronization around conflicts; draft preservation | PDF limited-connectivity requirement |
 | Usability/performance | Responsive layouts, 44px buttons, high contrast, focus states, lazy admin/map code, compressed assets and indexed queries | PDF NFR-1–3 |
 | Tests/evidence | API and browser scenarios, accessibility scans, screenshots, failure traces, and a test report | PDF deliverables |
@@ -45,7 +46,7 @@ The PDF, Word reference, all eight supplied screenshots, and the user's confirma
 ## Forward-engineered business rules
 
 1. **Generation:** routes generate dated plans on access to Today's Journey, dashboard, or a selected current/future tracking date. The unique `(route_id, date)` index prevents duplicate generation. No permanently running scheduler is needed to display the correct plan on login.
-2. **Frequency:** Daily means every calendar day in the validity range. Weekly means the selected weekdays in that range. Date comparisons use the configured business timezone.
+2. **Frequency:** each customer has exactly one frequency per route. Daily means every calendar day in the validity range. Weekly means that customer's selected weekdays in that range. Monthly means that customer's selected dates. Weekly and monthly selections are configured per customer and are not copied to the whole route by default. Date comparisons use the configured business timezone.
 3. **Timing:** the first visit starts at route start time; later times add prior visit durations. Duration is 1–480 minutes, priorities are Low/Normal/High, and schedules cannot cross midnight. Travel time is not inferred from unknown traffic or geocoding data.
 4. **Assignment conflicts:** overlapping time windows for the same employee are rejected when validity dates and selected weekdays intersect. Different time windows are allowed.
 5. **History:** current and historical generated visits retain their original assignment/customer sequence/schedule. Changes regenerate future unvisited snapshots. Deactivation and archive cancel current/future access while retaining recorded history.
@@ -53,7 +54,7 @@ The PDF, Word reference, all eight supplied screenshots, and the user's confirma
 7. **Masters:** warehouses, vehicles and stockists belong to a company. The employee must match the selected business role. Referenced master records cannot be deactivated in a way that strands active dependents.
 8. **Import:** CSV imports create new customers; existing or repeated codes are rejected. Every row must pass validation before any row is committed. Company/stockist names or IDs can be supplied. Files are limited to 1 MB and 1,000 rows.
 9. **Unplanned visits:** an active salesperson can add a previously unassigned active customer from an assigned plan's company. A connection is required to add the visit; downloaded visits can subsequently be recorded offline. The unplanned flag is separate from its pending/visited/missed/zero-sales outcome.
-10. **Progress:** visited counts successful visits; remaining means pending; recorded/completion includes visited, missed and zero-sales outcomes. Track Progress includes draft/cancelled plans for historical inspection. Dashboard operating totals show active assignments.
+10. **Progress:** the field app's recorded counter includes visited, missed and zero-sales outcomes; remaining means pending. Track Progress visit completion specifically counts Visited + Zero Sales and excludes Pending/Missed. Its report includes draft/cancelled plans for historical inspection, with summaries narrowed by applied filters. Dashboard operating totals show active assignments.
 11. **Customer status:** visit outcomes are separate from customer-account activation. Administrators maintain customer activation; sales users record visit status.
 12. **Orders:** each recorded order is one described item with quantity and INR unit price. Last-order value and average order value are calculated from recorded orders. No product catalogue, inventory, tax, invoices, payment or live GPS rules were supplied.
 13. **Maps:** coordinates are maintained in Customers. No invented geocoding is applied to real records. Opening the map requires a connection; the customer list remains available offline. If an already-open map loses its tiles, it retains a list fallback. Tiles are not bulk downloaded for offline use.

@@ -7,6 +7,7 @@ let app;
 const headers = { "x-journey-request": "1" };
 beforeEach(async () => {
   app = await createApp({
+    databaseUrl: "",
     dbPath: ":memory:",
     today: () => "2026-11-26",
     serveStatic: false,
@@ -160,7 +161,10 @@ test("invalid calendar dates, duplicates, invalid users and customers are reject
     });
     assert.equal(response.statusCode, 400, response.body);
   }
-  assert.equal(app.db.prepare("SELECT count(*) AS n FROM plans").get().n, 0);
+  assert.equal(
+    (await app.db.prepare("SELECT count(*)::int AS n FROM plans").get()).n,
+    0,
+  );
 });
 test("only the assignee can see and update a customer visit", async () => {
   await plan(await login());
@@ -230,7 +234,7 @@ test("conflicting versions and reused operation identifiers cannot overwrite wor
     409,
   );
   assert.equal(
-    app.db.prepare("SELECT notes FROM stops WHERE id=1").get().notes,
+    (await app.db.prepare("SELECT notes FROM stops WHERE id=1").get()).notes,
     "First device",
   );
 });
@@ -252,7 +256,8 @@ test("invalid orders do not partially save visit actions", async () => {
     assert.equal(result.statusCode, 400, result.body);
   }
   assert.equal(
-    app.db.prepare("SELECT version FROM stops WHERE id=1").get().version,
+    (await app.db.prepare("SELECT version FROM stops WHERE id=1").get())
+      .version,
     0,
   );
 });
@@ -281,7 +286,9 @@ test("logout invalidates the session on the server", async () => {
 });
 
 test("application update and release information are public, uncached, and preserve server records", async () => {
-  const counts = app.db.prepare("SELECT count(*) AS n FROM customers").get().n;
+  const counts = (
+    await app.db.prepare("SELECT count(*)::int AS n FROM customers").get()
+  ).n;
   const recovery = await app.inject("/api/application-update");
   assert.equal(recovery.statusCode, 200);
   assert.match(recovery.headers["content-type"], /text\/html/);
@@ -292,7 +299,7 @@ test("application update and release information are public, uncached, and prese
   assert.equal(version.statusCode, 200);
   assert.equal(version.json().version, "2.0.0");
   assert.equal(
-    app.db.prepare("SELECT count(*) AS n FROM customers").get().n,
+    (await app.db.prepare("SELECT count(*)::int AS n FROM customers").get()).n,
     counts,
   );
 });

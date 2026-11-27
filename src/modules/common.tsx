@@ -50,14 +50,24 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    ref.current?.showModal();
+    const previous = document.activeElement;
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus();
+    };
   }, []);
   return (
     <dialog
       ref={ref}
       className="record-dialog"
       aria-labelledby="record-title"
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
     >
       <div className="dialog-header">
         <h2 id="record-title">{title}</h2>
@@ -122,11 +132,17 @@ export function downloadText(
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function Empty({ text = "No records found" }: { text?: string }) {
+export function Empty({
+  text = "No records found",
+  description = "Add a record or adjust your filters to continue.",
+}: {
+  text?: string;
+  description?: string;
+}) {
   return (
     <div className="empty panel">
       <h2>{text}</h2>
-      <p>Add a record or adjust your filters to continue.</p>
+      <p>{description}</p>
     </div>
   );
 }

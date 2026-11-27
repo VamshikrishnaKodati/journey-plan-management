@@ -1,3 +1,8 @@
+import {
+  normalizeVisitSchedule,
+  scheduleSummary,
+} from "../../shared/visit-schedule";
+import { RecordActions, RecordDetails } from "./RecordActions";
 import { useState } from "react";
 import { api, messageOf } from "../data";
 import { useResource, Feedback, PageHeading, Modal, Empty } from "./common";
@@ -16,6 +21,7 @@ export function Routes({ date }: { date: string }) {
   const [editing, setEditing] = useState<RouteRecord | null | undefined>(
     undefined,
   );
+  const [viewing, setViewing] = useState<RouteRecord | null>(null);
   const [remove, setRemove] = useState<RouteRecord | null>(null);
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
@@ -103,7 +109,22 @@ export function Routes({ date }: { date: string }) {
                   <td>
                     {route.valid_from} – {route.valid_to}
                   </td>
-                  <td>{route.frequency === "daily" ? "Daily" : "Weekly"}</td>
+                  <td>
+                    {[
+                      ...new Set(
+                        route.customers.length
+                          ? route.customers.map(
+                              (stop) => stop.frequency || route.frequency,
+                            )
+                          : [route.frequency],
+                      ),
+                    ]
+                      .map(
+                        (frequency) =>
+                          frequency[0].toUpperCase() + frequency.slice(1),
+                      )
+                      .join(", ")}
+                  </td>
                   <td>
                     <span
                       className={`status ${route.active ? "active" : "missed"}`}
@@ -114,20 +135,19 @@ export function Routes({ date }: { date: string }) {
                   <td>{route.assignee}</td>
                   <td>{route.customer_count}</td>
                   <td>
-                    <div className="row-actions">
-                      <button
-                        className="secondary"
-                        onClick={() => setEditing(route)}
-                      >
-                        Edit route
-                      </button>
-                      <button
-                        className="danger"
-                        onClick={() => setRemove(route)}
-                      >
-                        Delete route
-                      </button>
-                    </div>
+                    <RecordActions
+                      kind="routes"
+                      id={route.id!}
+                      name={route.name}
+                      active={!!route.active}
+                      onView={() => setViewing(route)}
+                      onEdit={() => setEditing(route)}
+                      onDelete={() => setRemove(route)}
+                      onChanged={async (message) => {
+                        setNotice(message);
+                        await reload();
+                      }}
+                    />
                   </td>
                 </tr>
               ))}
@@ -136,6 +156,57 @@ export function Routes({ date }: { date: string }) {
         </div>
       ) : (
         <Empty text="No routes found" />
+      )}
+      {viewing && (
+        <RecordDetails
+          title="Route details"
+          onClose={() => setViewing(null)}
+          fields={[
+            ["Route name", viewing.name],
+            ["Route code", viewing.code],
+            ["Company", viewing.company_name],
+            ["Warehouse", viewing.warehouse_name],
+            ["Vehicle", viewing.vehicle_name],
+            ["Assignment role", viewing.role_name],
+            ["Employee", viewing.assignee],
+            ["Valid from", viewing.valid_from],
+            ["Valid to", viewing.valid_to],
+            ["Country", viewing.country || "Not provided"],
+            ["State", viewing.state || "Not provided"],
+            ["City", viewing.city || "Not provided"],
+            [
+              "Frequencies",
+              ["daily", "weekly", "monthly"]
+                .map((frequency) => {
+                  const count = viewing.customers.filter(
+                    (stop) =>
+                      (stop.frequency || viewing.frequency) === frequency,
+                  ).length;
+                  return `${frequency[0].toUpperCase() + frequency.slice(1)}: ${count}`;
+                })
+                .join(" · "),
+            ],
+            ["First visit time", viewing.start_time],
+            ["Status", viewing.active ? "Active" : "Inactive"],
+          ]}
+        >
+          <h3>Customers and schedule</h3>
+          {viewing.customers.length ? (
+            <ol>
+              {viewing.customers.map((stop) => (
+                <li key={stop.customer_id}>
+                  {catalog?.customers.find(
+                    (customer) => customer.id === stop.customer_id,
+                  )?.name || `Customer ${stop.customer_id}`}{" "}
+                  - {scheduleSummary(normalizeVisitSchedule(stop, viewing))} -{" "}
+                  {stop.duration} minutes, {stop.priority} priority
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p>No customers assigned</p>
+          )}
+        </RecordDetails>
       )}
       {remove && (
         <Modal title="Delete route" onClose={() => setRemove(null)}>

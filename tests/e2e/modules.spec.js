@@ -1,7 +1,6 @@
 import { expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { DatabaseSync } from "node:sqlite";
 import {
   test,
   signIn,
@@ -70,11 +69,17 @@ test("four-step route wizard configures assignments, customer sequence, schedule
     .getByRole("combobox", { name: "Primary employee", exact: true })
     .selectOption("2");
   await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Add customers", exact: true })
+    .click();
   const checkboxes = page.locator(
     '.route-customer-selection input[type="checkbox"]',
   );
   await checkboxes.nth(0).check();
   await checkboxes.nth(1).check();
+  await page
+    .getByRole("button", { name: "Add selected", exact: true })
+    .click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page
     .getByLabel("Duration for Bhola Variety", { exact: true })
@@ -105,7 +110,8 @@ test("four-step route wizard configures assignments, customer sequence, schedule
   const row = page.getByRole("row").filter({ hasText: name });
   await expect(row).toContainText("Arun Kumar");
   await expect(row).toContainText("Active");
-  await row.getByRole("button", { name: "Edit route" }).click();
+  await row.getByRole("button", { name: /^Actions for / }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await expect(page.getByLabel("Route name", { exact: true })).toHaveValue(
     name,
   );
@@ -118,10 +124,18 @@ test("four-step route wizard configures assignments, customer sequence, schedule
     .getByRole("combobox", { name: "Today’s route", exact: true })
     .selectOption({ label: name });
   await expect(
-    page.getByRole("button", { name: "Open Bhola Variety", exact: true }),
+    page
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Bhola Variety", exact: true }),
+      }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Open Bhola Variety", exact: true }),
+    page
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Bhola Variety", exact: true }),
+      }),
   ).toContainText("09:30");
 });
 
@@ -152,7 +166,8 @@ test("customer maintenance, CSV preview, import and export work together", async
     .click();
   const row = page.getByRole("row").filter({ hasText: code });
   await expect(row).toContainText("Durgapur Distribution");
-  await row.getByRole("button", { name: "Edit customer" }).click();
+  await row.getByRole("button", { name: /^Actions for / }).click();
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await page
     .getByLabel("Customer name", { exact: true })
     .fill("Lake Market Updated");
@@ -227,9 +242,11 @@ test("master records and user accounts can be maintained", async ({ page }) => {
   await page.getByRole("button", { name: "Save user", exact: true }).click();
   const row = page.getByRole("row").filter({ hasText: username });
   await expect(row).toContainText("Active");
-  await row.getByRole("button", { name: "Edit user" }).click();
-  await page.getByLabel("Active account").uncheck();
-  await page.getByRole("button", { name: "Save user", exact: true }).click();
+  await row.getByRole("button", { name: /^Actions for / }).click();
+  await page.getByRole("menuitem", { name: "Deactivate", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Confirm deactivate", exact: true })
+    .click();
   await expect(row).toContainText("Inactive");
 });
 
@@ -254,7 +271,11 @@ test("mobile route map, unplanned visit, customer context and admin progress are
   }
   await signIn(page);
   await expect(
-    page.getByRole("button", { name: "Open Raja Variety", exact: true }),
+    page
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+      }),
   ).toContainText("09:00");
   await page.route("https://tile.openstreetmap.org/**", (route) =>
     route.abort(),
@@ -281,12 +302,22 @@ test("mobile route map, unplanned visit, customer context and admin progress are
     .getByRole("button", { name: "Add visit", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Open Puja Electronics", exact: true }),
+    page
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", {
+          name: "Puja Electronics",
+          exact: true,
+        }),
+      }),
   ).toBeVisible();
   await page.getByRole("button", { name: /^Unplanned/ }).click();
   await expect(page.locator(".customer-card")).toHaveCount(1);
   await page
-    .getByRole("button", { name: "Open Puja Electronics", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Puja Electronics", exact: true }),
+    })
     .click();
   await page.getByLabel("Visit status").selectOption("visited");
   await page.getByLabel("Visit notes").fill("Extra customer visited");
@@ -300,9 +331,11 @@ test("mobile route map, unplanned visit, customer context and admin progress are
   await page
     .getByRole("combobox", { name: "Visit outcome", exact: true })
     .selectOption("visited");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   const row = page.getByRole("row").filter({ hasText: "Puja Electronics" });
   await expect(row).toContainText("Visited");
-  await row.getByRole("button", { name: "View visit" }).click();
+  await row.getByRole("button", { name: /^Actions for / }).click();
+  await page.getByRole("menuitem", { name: "View Visit", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText(
     "Extra customer visited",
   );
@@ -348,9 +381,9 @@ test("expired administrator sessions return to sign-in instead of stranding the 
 }) => {
   await signIn(page, "admin_test");
   await expect(page.locator(".metric-card").first()).toBeVisible();
-  const db = new DatabaseSync("data/e2e.sqlite");
-  db.exec("DELETE FROM sessions");
-  db.close();
+  await page.request.post("/api/test/expire-sessions", {
+    headers: { "x-e2e-secret": process.env.E2E_SECRET || "e2e" },
+  });
   await page
     .getByRole("button", { name: "Refresh dashboard", exact: true })
     .click();

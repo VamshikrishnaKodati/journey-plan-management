@@ -13,20 +13,17 @@ export function passwordHash(password, salt = randomBytes(16).toString("hex")) {
   return `${salt}:${scryptSync(password, salt, 64).toString("hex")}`;
 }
 export function passwordMatches(password, hash) {
-  const [salt, expected] = hash.split(":");
-  return timingSafeEqual(
-    Buffer.from(expected, "hex"),
-    Buffer.from(passwordHash(password, salt).split(":")[1], "hex"),
+  const [salt, expected] = String(hash || "").split(":");
+  if (!salt || !expected) return false;
+  const actual = Buffer.from(
+    passwordHash(password, salt).split(":")[1],
+    "hex",
+  );
+  const stored = Buffer.from(expected, "hex");
+  return (
+    actual.length === stored.length && timingSafeEqual(actual, stored)
   );
 }
-export function transaction(db, work) {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const result = work();
-    db.exec("COMMIT");
-    return result;
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+export async function transaction(db, work) {
+  return db.transaction(work);
 }

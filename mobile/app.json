@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Journey Plan",
+    "slug": "journey-plan",
+    "scheme": "journeyplan",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#f7f8f8",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.journeyplan.mobile"
+    },
+    "android": {
+      "package": "com.journeyplan.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#185d46",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#185d46",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180
+        }
+      ]
+    ]
+  }
+}

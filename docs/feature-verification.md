@@ -21,12 +21,13 @@ Release information is available at `/api/app-version`; it returns the version, 
 | Admin and Van Sales login | Separate accounts and role-based UI; session and login API tests |
 | Role-based and user-specific plan access | Server checks both role and plan assignee; unauthorized access tests |
 | Route name/code | Routes module and four-step wizard; unique-code validation |
+| Country, state, city | Wizard fields persisted on the route and shown in review, directory and detail views |
 | Valid-from/valid-to dates | Wizard fields; date eligibility and future/expired-route API tests |
 | Company, warehouse, vehicle | Company-scoped selectors and server-side relationship validation |
 | Role and primary employee | Business-role selector and matching active salesperson assignment |
-| Multiple customers | Customer wizard step, sequence controls, duplicate prevention and route-generation checks |
-| Specific scheduling dates | Daily Plans supports explicit dates; reusable routes additionally support Daily/Weekly schedules |
-| Review before save | Dedicated Review wizard step with route, assignment, customers and times |
+| Multiple customers | Frequency buckets with searchable picker, sequence controls, duplicate prevention and route-generation checks |
+| Specific scheduling dates | Daily Plans supports explicit dates; reusable routes support frequency-first Daily/Weekly/Monthly buckets with per-customer weekdays and month dates |
+| Review before save | Dedicated Review wizard step with route/location, separate frequency summaries, customers and times |
 | Save and activate | Active/inactive route configuration plus draft activation for explicit daily plans |
 | Today's plan and scheduled customers | Assigned, eligible plans load on salesperson login; ordered customer cards show schedule information |
 | Empty and future-plan states | Separate no-plan/empty-plan states; future assignments excluded from today |
@@ -42,7 +43,7 @@ Release information is available at `/api/app-version`; it returns the version, 
 | Sales order recording | Description, quantity, unit price and recorded order history; idempotency prevents retry duplicates |
 | Update customer status | Sales users update visit outcome; administrators separately maintain customer-account activation. These are not conflated |
 | Customer name/code/address/contact/location/route data | Customers directory and edit forms; CSV import/export; ten initial test customers |
-| Shared APIs and database | Fastify endpoints and central SQLite records; IndexedDB stores downloaded client data and pending actions |
+| Shared APIs and database | Fastify endpoints and central PostgreSQL records (Neon in production, PGlite locally); IndexedDB stores downloaded client data and pending actions. The Expo client uses the same API |
 | Mobile-first and responsive | Phone/tablet browser projects, 320/390/768/1280px layout checks and responsive admin navigation |
 | 44px touch targets and accessibility | Button geometry tests, 44px map markers, labelled controls, focus states and automated accessibility scans |
 | One-handed use and sunlight visibility | Layout/high-contrast implementation present; physical field assessment remains outstanding |

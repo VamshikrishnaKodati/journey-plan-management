@@ -3,7 +3,7 @@ import { createApp } from "./app.js";
 const app = await createApp({ logger: true });
 try {
   await app.listen({
-    host: "127.0.0.1",
+    host: process.env.HOST || "127.0.0.1",
     port: Number(process.env.PORT || 3001),
   });
 } catch (error) {

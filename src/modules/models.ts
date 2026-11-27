@@ -1,3 +1,4 @@
+import type { VisitFrequency } from "../../shared/visit-schedule";
 export type Master = {
   id: number;
   kind: "company" | "warehouse" | "vehicle" | "role" | "stockist";
@@ -42,6 +43,10 @@ export type Catalog = {
   users: Employee[];
 };
 export type RouteStop = {
+  visit_times?: Record<string, string>;
+  frequency?: VisitFrequency;
+  weekdays?: number[];
+  month_dates?: number[];
   customer_id: number;
   duration: number;
   priority: "low" | "normal" | "high";
@@ -57,8 +62,12 @@ export type RouteRecord = {
   user_id: number;
   valid_from: string;
   valid_to: string;
+  country: string;
+  state: string;
+  city: string;
   active: boolean | number;
-  frequency: "daily" | "weekly";
+  frequency: VisitFrequency;
+  month_dates: number[];
   weekdays: number[];
   start_time: string;
   version: number;
@@ -99,11 +108,46 @@ export type ProgressStop = {
   updated_at: string | null;
   sales_cents: number;
   unplanned: number;
+  scheduled_date: string;
+  route_id: number | null;
+  route_name: string | null;
+  route_code: string | null;
+  frequency: string;
+  visit_frequency: string;
+  orders: {
+    id: number;
+    description: string;
+    quantity: number;
+    unit_price_cents: number;
+    created_at: string;
+  }[];
 };
 export type ProgressData = {
   date: string;
   plans: ProgressPlan[];
   stops: ProgressStop[];
+};
+export type TrackingData = ProgressData & {
+  fromDate: string;
+  toDate: string;
+  planOptions: (Pick<
+    ProgressPlan,
+    "id" | "name" | "scheduled_date" | "assignee"
+  > & {
+    route_id: number | null;
+    route_name: string | null;
+    route_code: string | null;
+  })[];
+  summary: {
+    total: number;
+    visited: number;
+    pending: number;
+    missed: number;
+    zero_sales: number;
+    sales_cents: number;
+    completed: number;
+    completion_percent: number;
+  };
 };
 export type DashboardData = ProgressData & {
   counts: {

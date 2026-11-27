@@ -396,7 +396,6 @@ export function Sales({
                   className="customer-card"
                   key={stop.id}
                   onClick={() => setSelected(stop)}
-                  aria-label={`Open ${stop.name}`}
                 >
                   <div className="card-top">
                     <span className="stop-number">

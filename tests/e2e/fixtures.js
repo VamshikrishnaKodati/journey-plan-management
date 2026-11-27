@@ -1,15 +1,13 @@
 import { test as base, expect } from "@playwright/test";
-import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 
 export const test = base.extend({
   resetBusinessData: [
-    async ({}, use) => {
-      const db = new DatabaseSync("data/e2e.sqlite");
-      db.exec(
-        "PRAGMA foreign_keys=ON; DELETE FROM operations; DELETE FROM orders; DELETE FROM stops; DELETE FROM plans; DELETE FROM route_customers; DELETE FROM route_templates; DELETE FROM sessions; DELETE FROM customers WHERE id>10; DELETE FROM users WHERE id>3; DELETE FROM masters WHERE id>5; UPDATE customers SET latitude=NULL,longitude=NULL WHERE id<=10;",
-      );
-      db.close();
+    async ({ request }, use) => {
+      const response = await request.post("/api/test/reset", {
+        headers: { "x-e2e-secret": process.env.E2E_SECRET || "e2e" },
+      });
+      expect(response.ok()).toBeTruthy();
       await use();
     },
     { auto: true },

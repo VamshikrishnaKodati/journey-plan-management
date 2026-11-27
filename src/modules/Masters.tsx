@@ -1,3 +1,4 @@
+import { RecordActions, RecordDetails } from "./RecordActions";
 import { useState } from "react";
 import { api, messageOf } from "../data";
 import { useResource, Feedback, PageHeading, Modal, Empty } from "./common";
@@ -16,6 +17,7 @@ export function Masters() {
   const [kind, setKind] = useState<Master["kind"]>("company");
   const [editing, setEditing] = useState<Partial<Master> | null>(null);
   const [notice, setNotice] = useState("");
+  const [viewing, setViewing] = useState<Master | null>(null);
   const [busy, setBusy] = useState(false);
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,7 +30,7 @@ export function Masters() {
         id: editing?.id,
         kind: editing?.kind,
         company_id: Number(values.company_id) || null,
-        active: values.active === "on",
+        active: editing?.id ? !!editing.active : values.active === "on",
       });
       setEditing(null);
       setNotice("Master record saved");
@@ -93,15 +95,21 @@ export function Masters() {
                     </span>
                   </td>
                   <td>
-                    <button
-                      className="secondary"
-                      onClick={() => {
+                    <RecordActions
+                      kind="masters"
+                      id={master.id}
+                      name={master.name}
+                      active={!!master.active}
+                      onView={() => setViewing(master)}
+                      onEdit={() => {
                         setError("");
                         setEditing(master);
                       }}
-                    >
-                      Edit record
-                    </button>
+                      onChanged={async (message) => {
+                        setNotice(message);
+                        await reload();
+                      }}
+                    />
                   </td>
                 </tr>
               ))}
@@ -110,6 +118,18 @@ export function Masters() {
         </div>
       ) : (
         <Empty />
+      )}
+      {viewing && (
+        <RecordDetails
+          title="Master record details"
+          onClose={() => setViewing(null)}
+          fields={[
+            ["Name", viewing.name],
+            ["Type", viewing.kind],
+            ["Company", viewing.company_name],
+            ["Status", viewing.active ? "Active" : "Inactive"],
+          ]}
+        />
       )}
       {editing && (
         <Modal
@@ -163,6 +183,7 @@ export function Masters() {
                 name="active"
                 type="checkbox"
                 defaultChecked={!!editing.active}
+                disabled={!!editing.id}
               />
               Active record
             </label>
@@ -170,6 +191,11 @@ export function Masters() {
               Company and type stay fixed after creation. Referenced records are
               deactivated only when their dependents are safe.
             </p>
+            {editing.id && (
+              <p className="subtle small">
+                Change status from the listing's Actions menu.
+              </p>
+            )}
             <button className="primary full" disabled={busy}>
               {busy ? "Saving…" : "Save record"}
             </button>

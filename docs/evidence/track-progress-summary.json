@@ -1,0 +1,131 @@
+{
+  "source": "Track Progress - Update 3; 27 November 2026, Asia/Kolkata",
+  "serverCalendarRegression": {
+    "passed": 54,
+    "failed": 0,
+    "durationMs": 188967.3597,
+    "source": "Observed npm test console output; includes seven Track Progress API cases and three pure calendar cases"
+  },
+  "trackProgressApiFinalRerun": {
+    "passed": 7,
+    "failed": 0,
+    "durationMs": 54927.4859,
+    "source": "Observed node --test tests/progress.test.js output"
+  },
+  "selectedBrowserRegression": {
+    "passed": 36,
+    "failed": 0,
+    "skipped": 0,
+    "durationMs": 326554.93399999995,
+    "scope": "Action menus, schedule workflows, report workflows, executive/admin integration and admin accessibility across three Chromium layouts",
+    "source": "Observed Playwright output and JSON stats before a concurrent run cleared shared results; original generated raw report is no longer retained"
+  },
+  "finalIsolatedModuleMatrix": {
+    "startTime": "2026-11-27T04:27:15.133Z",
+    "duration": 122880.196,
+    "expected": 9,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "isolatedReport": ".review-assets/progress-isolated/html/index.html",
+  "rawIsolatedResults": ".review-assets/progress-isolated/results.json",
+  "previousEnvironmentIssues": [
+    {
+      "issue": "Stale customer-card and select-label locators",
+      "resolution": "Use visible customer headings and accessible combobox names; selected 36-check rerun passed"
+    },
+    {
+      "issue": "One of nine final checks received 404 before login while shared build output changed",
+      "observedResult": {
+        "passed": 8,
+        "failed": 1
+      },
+      "resolution": "Completed build; subsequently passed focused and all-nine isolated runs; cause inferred as concurrent workspace interference"
+    },
+    {
+      "issue": "First phone retry could not start on occupied port 4173",
+      "resolution": "E2E_PORT=0 chooses an ephemeral port and a per-process disposable database"
+    },
+    {
+      "issue": "Trace files disappeared during a later retry teardown",
+      "resolution": "Moved artifacts outside the shared test-results tree; preserved failed JSON under .review-assets/track-progress-evidence/progress-phone-rerun; isolated reruns passed"
+    }
+  ],
+  "localVerification": {
+    "health": "ok",
+    "currentAdministratorLogin": "passed",
+    "pageErrors": [],
+    "range": ["2026-11-26", "2026-11-27"],
+    "visits": 24,
+    "beforeAndAfterCounts": {
+      "customers": 10,
+      "users": 3,
+      "plans": 4,
+      "stops": 24
+    }
+  },
+  "cases": [
+    {
+      "title": "progress summary, range, sorting, pagination, read-only details and full filtered CSV",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "durationMs": 15559
+    },
+    {
+      "title": "progress summary, range, sorting, pagination, read-only details and full filtered CSV",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "durationMs": 16385
+    },
+    {
+      "title": "progress summary, range, sorting, pagination, read-only details and full filtered CSV",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "durationMs": 13531
+    },
+    {
+      "title": "route, employee, plan and recurrence filters; refresh observes newly synchronized visits",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "durationMs": 9817
+    },
+    {
+      "title": "route, employee, plan and recurrence filters; refresh observes newly synchronized visits",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "durationMs": 12806
+    },
+    {
+      "title": "route, employee, plan and recurrence filters; refresh observes newly synchronized visits",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "durationMs": 7352
+    },
+    {
+      "title": "progress filters and menus support keyboard, touch targets, mobile layout and automated accessibility",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "durationMs": 7990
+    },
+    {
+      "title": "progress filters and menus support keyboard, touch targets, mobile layout and automated accessibility",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "durationMs": 9136
+    },
+    {
+      "title": "progress filters and menus support keyboard, touch targets, mobile layout and automated accessibility",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "durationMs": 9453
+    }
+  ],
+  "limits": [
+    "Selected regression matrix, not a rerun of the entire browser suite",
+    "No new Lighthouse or network benchmark",
+    "Browser device emulation, not physical-device certification",
+    "No new production deployment claimed",
+    "Very large multi-year reporting not benchmarked"
+  ]
+}

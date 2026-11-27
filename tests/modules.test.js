@@ -57,6 +57,7 @@ async function saveRoute(overrides = {}) {
 beforeEach(async () => {
   date = "2026-11-26";
   app = await createApp({
+    databaseUrl: "",
     dbPath: ":memory:",
     today: () => date,
     serveStatic: false,
@@ -79,7 +80,10 @@ test("route generation is idempotent and carries sequence, duration, priority an
     assert.equal(result.stops[0].priority, "high");
     assert.equal(result.stops[1].duration, 45);
   }
-  assert.equal(app.db.prepare("SELECT count(*) AS n FROM plans").get().n, 1);
+  assert.equal(
+    (await app.db.prepare("SELECT count(*)::int AS n FROM plans").get()).n,
+    1,
+  );
 });
 test("route scheduling rejects overlaps and invalid input without partial writes", async () => {
   await saveRoute();
@@ -100,7 +104,11 @@ test("route scheduling rejects overlaps and invalid input without partial writes
     assert.equal(result.statusCode, status, result.body);
   }
   assert.equal(
-    app.db.prepare("SELECT count(*) AS n FROM route_templates").get().n,
+    (
+      await app.db
+        .prepare("SELECT count(*)::int AS n FROM route_templates")
+        .get()
+    ).n,
     1,
   );
 });
@@ -302,13 +310,15 @@ test("customer create/edit validates coordinates and protects route relationship
 test("CSV preview is read-only; invalid rows prevent all writes; valid imports commit together", async () => {
   const valid =
     'name,code,address,phone,company_id\r\n"Example, Store",CSV-1,"10, Main Road",9876543210,1\r\nSecond Store,CSV-2,20 Road,9876543211,1';
-  const initial = app.db.prepare("SELECT count(*) AS n FROM customers").get().n;
+  const initial = (
+    await app.db.prepare("SELECT count(*)::int AS n FROM customers").get()
+  ).n;
   const preview = await request("POST", "/api/admin/customers/import", admin, {
     csv: valid,
   });
   assert.equal(preview.json().valid, true);
   assert.equal(
-    app.db.prepare("SELECT count(*) AS n FROM customers").get().n,
+    (await app.db.prepare("SELECT count(*)::int AS n FROM customers").get()).n,
     initial,
   );
   const bad = await request("POST", "/api/admin/customers/import", admin, {
@@ -318,7 +328,7 @@ test("CSV preview is read-only; invalid rows prevent all writes; valid imports c
   assert.equal(bad.json().valid, false);
   assert.equal(bad.json().errors[0].row, 4);
   assert.equal(
-    app.db.prepare("SELECT count(*) AS n FROM customers").get().n,
+    (await app.db.prepare("SELECT count(*)::int AS n FROM customers").get()).n,
     initial,
   );
   const imported = await request("POST", "/api/admin/customers/import", admin, {
@@ -335,7 +345,7 @@ test("CSV preview is read-only; invalid rows prevent all writes; valid imports c
   assert.equal(duplicate.json().valid, false);
 });
 test("CSV export escapes spreadsheet formula cells", async () => {
-  app.db.prepare("UPDATE customers SET name=? WHERE id=1").run("=1+1");
+  await app.db.prepare("UPDATE customers SET name=? WHERE id=1").run("=1+1");
   const exported = await request("GET", "/api/admin/customers/export", admin);
   assert.equal(exported.statusCode, 200);
   assert.ok(exported.body.includes("'=1+1"));
@@ -349,7 +359,7 @@ test("CSV accepts named company/stockist references and rejects ambiguous header
     commit: true,
   });
   assert.equal(response.json().imported, 1, response.body);
-  const customer = app.db
+  const customer = await app.db
     .prepare("SELECT company_id,stockist_id FROM customers WHERE code=?")
     .get("NAMED-1");
   assert.equal(customer.company_id, 1);

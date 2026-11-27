@@ -4,9 +4,12 @@ import base from "./playwright.config.js";
 // Separate evidence keeps the original cross-engine report available.
 export default defineConfig({
   ...base,
+  webServer:
+    process.env.E2E_MANAGED_SERVER === "1" ? undefined : base.webServer,
   outputDir: "test-results/chromium-review",
   use: {
     ...base.use,
+    baseURL: process.env.E2E_BASE_URL || base.use.baseURL,
     launchOptions: process.env.CHROMIUM_EXECUTABLE_PATH
       ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH }
       : {},

@@ -65,7 +65,10 @@ test("TS-005 visit completion, notes and sales order persist after reload", asyn
   await createPlan(request);
   await signIn(page);
   await page
-    .getByRole("button", { name: "Open Raja Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    })
     .last()
     .click();
   await page.getByLabel("Visit status").selectOption("visited");
@@ -82,7 +85,10 @@ test("TS-005 visit completion, notes and sales order persist after reload", asyn
   ).toBeEnabled();
   await page.reload();
   await page
-    .getByRole("button", { name: "Open Raja Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    })
     .last()
     .click();
   await expect(page.getByLabel("Visit notes")).toHaveValue(note);
@@ -128,7 +134,9 @@ test("TS-008/010 responsive layout and 44px touch controls", async ({
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth,
+      () =>
+        document.documentElement.scrollWidth >
+        document.documentElement.clientWidth,
     );
     expect(overflow, `horizontal overflow at ${width}px`).toBeFalsy();
     const small = await page.locator("button:visible").evaluateAll((buttons) =>
@@ -177,7 +185,10 @@ test("offline visit survives reload and syncs exactly once after reconnection", 
   await signIn(page);
   await expect(
     page
-      .getByRole("button", { name: "Open Dutta Variety", exact: true })
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Dutta Variety", exact: true }),
+      })
       .last(),
   ).toBeVisible();
   // Wait for the real service worker, so offline reload exercises the installed application shell.
@@ -187,7 +198,10 @@ test("offline visit survives reload and syncs exactly once after reconnection", 
   await page.reload();
   await expect(
     page
-      .getByRole("button", { name: "Open Dutta Variety", exact: true })
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Dutta Variety", exact: true }),
+      })
       .last(),
   ).toBeVisible();
   await context.setOffline(true);
@@ -195,7 +209,10 @@ test("offline visit survives reload and syncs exactly once after reconnection", 
     page.getByRole("button", { name: "Map view", exact: true }),
   ).toBeDisabled();
   await page
-    .getByRole("button", { name: "Open Dutta Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Dutta Variety", exact: true }),
+    })
     .last()
     .click();
   await page.getByLabel("Visit status").selectOption("visited");
@@ -207,7 +224,10 @@ test("offline visit survives reload and syncs exactly once after reconnection", 
   ).toBeVisible();
   await page.reload();
   await page
-    .getByRole("button", { name: "Open Dutta Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Dutta Variety", exact: true }),
+    })
     .last()
     .click();
   await expect(page.getByLabel("Visit notes")).toHaveValue(note);
@@ -218,7 +238,10 @@ test("offline visit survives reload and syncs exactly once after reconnection", 
   ).toHaveCount(0);
   await page.reload();
   await page
-    .getByRole("button", { name: "Open Dutta Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Dutta Variety", exact: true }),
+    })
     .last()
     .click();
   await expect(page.getByLabel("Visit notes")).toHaveValue(note);
@@ -241,7 +264,11 @@ test("a visit saved during a slow sync remains saved after the response arrives"
   await createPlan(request);
   await signIn(page);
   await expect(
-    page.getByRole("button", { name: "Open Raja Variety", exact: true }),
+    page
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+      }),
   ).toBeVisible();
   let release;
   const gate = new Promise((resolve) => {
@@ -256,7 +283,10 @@ test("a visit saved during a slow sync remains saved after the response arrives"
     page.getByRole("button", { name: "Syncing…", exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: "Open Raja Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    })
     .click();
   await page.getByLabel("Visit notes").fill("Saved while network was slow");
   await page.getByRole("button", { name: "Save visit", exact: true }).click();
@@ -271,7 +301,10 @@ test("a visit saved during a slow sync remains saved after the response arrives"
   await page.unroute("**/api/today");
   await page.reload();
   await page
-    .getByRole("button", { name: "Open Raja Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    })
     .click();
   await expect(page.getByLabel("Visit notes")).toHaveValue(
     "Saved while network was slow",
@@ -286,7 +319,11 @@ test("conflicting offline changes remain available for recovery", async ({
   await createPlan(request);
   await signIn(page);
   await expect(
-    page.getByRole("button", { name: "Open Raja Variety", exact: true }),
+    page
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+      }),
   ).toBeVisible();
   const snapshot = await (await page.request.get("/api/today")).json();
   const stop = snapshot.stops[0];
@@ -302,7 +339,10 @@ test("conflicting offline changes remain available for recovery", async ({
   expect(otherDevice.ok()).toBeTruthy();
   await context.setOffline(true);
   await page
-    .getByRole("button", { name: `Open ${stop.name}`, exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: `${stop.name}`, exact: true }),
+    })
     .click();
   await page.getByLabel("Visit notes").fill("Keep this offline note");
   await page.getByRole("button", { name: "Save visit", exact: true }).click();
@@ -314,7 +354,10 @@ test("conflicting offline changes remain available for recovery", async ({
     page.getByRole("button", { name: "Export pending work" }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: `Open ${stop.name}`, exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: `${stop.name}`, exact: true }),
+    })
     .click();
   await expect(page.getByLabel("Visit notes")).toHaveValue(
     "Keep this offline note",
@@ -329,7 +372,11 @@ test("a conflicted visit does not block independent work or fresh customer data"
   await createPlan(request);
   await signIn(page);
   await expect(
-    page.getByRole("button", { name: "Open Raja Variety", exact: true }),
+    page
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+      }),
   ).toBeVisible();
   const snapshot = await (await page.request.get("/api/today")).json();
   for (const stop of [snapshot.stops[0], snapshot.stops[2]]) {
@@ -351,7 +398,10 @@ test("a conflicted visit does not block independent work or fresh customer data"
     ["Dutta Variety", "Independent visit"],
   ]) {
     await page
-      .getByRole("button", { name: `Open ${name}`, exact: true })
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: `${name}`, exact: true }),
+      })
       .click();
     await page.getByLabel("Visit notes").fill(notes);
     await page.getByLabel("Visit status").selectOption("visited");
@@ -373,14 +423,20 @@ test("a conflicted visit does not block independent work or fresh customer data"
     "Updated on another device",
   );
   await page
-    .getByRole("button", { name: "Open Puja Electronics", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Puja Electronics", exact: true }),
+    })
     .click();
   await expect(page.getByLabel("Visit notes")).toHaveValue(
     "Updated on another device",
   );
   await page.getByRole("button", { name: "Close customer details" }).click();
   await page
-    .getByRole("button", { name: "Open Raja Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    })
     .click();
   await expect(page.getByLabel("Visit notes")).toHaveValue(
     "Second offline edit",
@@ -395,7 +451,10 @@ test("background refresh cannot silently overwrite a newer edit from an open vis
   await createPlan(request);
   await signIn(page);
   await page
-    .getByRole("button", { name: "Open Raja Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    })
     .click();
   await page.getByLabel("Visit notes").fill("My unsaved draft");
   const snapshot = await (await page.request.get("/api/today")).json();
@@ -424,7 +483,10 @@ test("background refresh cannot silently overwrite a newer edit from an open vis
   await refreshed;
   await expect(
     page
-      .getByRole("button", { name: "Open Raja Variety", exact: true })
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+      })
       .locator(".status"),
   ).toHaveText("Visited");
   await expect(page.getByLabel("Visit notes")).toHaveValue("My unsaved draft");
@@ -435,7 +497,10 @@ test("background refresh cannot silently overwrite a newer edit from an open vis
   const server = await (await page.request.get("/api/today")).json();
   expect(server.stops[0].notes).toBe("Newer server notes");
   await page
-    .getByRole("button", { name: "Open Raja Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    })
     .click();
   await expect(page.getByLabel("Visit notes")).toHaveValue("My unsaved draft");
 });
@@ -455,7 +520,11 @@ test("login, customer list, and visit dialog pass automated accessibility checks
   await createPlan(request);
   await signIn(page);
   await expect(
-    page.getByRole("button", { name: "Open Raja Variety", exact: true }),
+    page
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+      }),
   ).toBeVisible();
   expect(
     (
@@ -465,7 +534,10 @@ test("login, customer list, and visit dialog pass automated accessibility checks
     ).violations,
   ).toEqual([]);
   await page
-    .getByRole("button", { name: "Open Raja Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    })
     .click();
   expect(
     (
@@ -500,12 +572,19 @@ test("3G journey and customer detail performance observations", async ({
   const started = performance.now();
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
-    page.getByRole("button", { name: "Open Raja Variety", exact: true }),
+    page
+      .getByRole("button")
+      .filter({
+        has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+      }),
   ).toBeVisible();
   const journeyMs = performance.now() - started;
   const detailStarted = performance.now();
   await page
-    .getByRole("button", { name: "Open Raja Variety", exact: true })
+    .getByRole("button")
+    .filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    })
     .click();
   await expect(page.getByRole("dialog")).toBeVisible();
   const detailMs = performance.now() - detailStarted;

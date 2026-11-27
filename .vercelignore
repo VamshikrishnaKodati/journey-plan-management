@@ -1,0 +1,11 @@
+﻿mobile
+data
+tests
+test-results
+playwright-report
+visual-results
+docs
+.opencode
+.playwright-cli
+.review-assets
+*.log

@@ -1,4 +1,4 @@
-node_modules/
+﻿node_modules/
 dist/
 data/
 test-results/
@@ -11,6 +11,7 @@ playwright-report/
 .env
 .env.*
 !.env.example
+.vercel/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

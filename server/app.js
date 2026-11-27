@@ -1,20 +1,15 @@
+import { registerRecordActions } from "./modules/record-actions.js";
 import Fastify from "fastify";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
 import staticFiles from "@fastify/static";
-import { DatabaseSync } from "node:sqlite";
+import cors from "@fastify/cors";
 import { randomBytes, createHash } from "node:crypto";
-import { mkdirSync, existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import {
-  passwordHash,
-  passwordMatches,
-  fail,
-  text,
-  validDate,
-  transaction,
-} from "./security.js";
-import { migrateModules } from "./modules/schema.js";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { passwordMatches, fail, text, validDate } from "./security.js";
+import { openDatabase } from "./db.js";
+import { migrateModules, seedDatabase } from "./modules/schema.js";
 import { registerCatalog } from "./modules/catalog.js";
 import { registerRoutes } from "./modules/routes.js";
 
@@ -31,108 +26,67 @@ export function businessDate(
 }
 
 const digest = (token) => createHash("sha256").update(token).digest("hex");
+const bearerToken = (request) =>
+  request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1] || null;
+const sessionToken = (request) =>
+  request.cookies.journey_session || bearerToken(request);
 
 export async function createApp({
-  dbPath = process.env.DB_PATH || "data/journey.sqlite",
+  databaseUrl = process.env.DATABASE_URL,
+  dbPath = process.env.PGLITE_PATH ||
+    (process.env.NODE_ENV === "test" ? ":memory:" : "data/pglite"),
   today = businessDate,
   serveStatic = true,
   logger = false,
+  migrate = process.env.DB_MIGRATE !== "false",
+  seed = process.env.DB_SEED !== "false",
+  corsOrigins = (process.env.APP_ORIGINS || "").split(",").filter(Boolean),
 } = {}) {
-  if (dbPath !== ":memory:")
-    mkdirSync(dirname(resolve(dbPath)), { recursive: true });
-  const db = new DatabaseSync(dbPath);
-  db.exec(`
-    PRAGMA foreign_keys = ON;
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','sales')), password_hash TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE, address TEXT NOT NULL, phone TEXT NOT NULL, zone TEXT NOT NULL, route TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS plans (id INTEGER PRIMARY KEY, name TEXT NOT NULL, scheduled_date TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id), status TEXT NOT NULL CHECK(status IN ('draft','active')), created_by INTEGER NOT NULL REFERENCES users(id));
-    CREATE INDEX IF NOT EXISTS plans_assignment_date ON plans(user_id,scheduled_date,status);
-    CREATE TABLE IF NOT EXISTS stops (id INTEGER PRIMARY KEY, plan_id INTEGER NOT NULL REFERENCES plans(id), customer_id INTEGER NOT NULL REFERENCES customers(id), position INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','visited','missed','zero_sales')), notes TEXT NOT NULL DEFAULT '', version INTEGER NOT NULL DEFAULT 0, updated_at TEXT, UNIQUE(plan_id,customer_id));
-    CREATE TABLE IF NOT EXISTS operations (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), fingerprint TEXT NOT NULL, response TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY, stop_id INTEGER NOT NULL REFERENCES stops(id), description TEXT NOT NULL, quantity INTEGER NOT NULL CHECK(quantity>0), unit_price_cents INTEGER NOT NULL CHECK(unit_price_cents>=0), created_at TEXT NOT NULL);
-    CREATE INDEX IF NOT EXISTS orders_stop ON orders(stop_id);
-  `);
-  if (!db.prepare("SELECT id FROM users LIMIT 1").get()) {
-    const password = process.env.DEMO_PASSWORD || "JourneyDemo!2026";
-    const insert = db.prepare(
-      "INSERT INTO users(username,name,role,password_hash) VALUES(?,?,?,?)",
-    );
-    insert.run(
-      "admin_test",
-      "Route administrator",
-      "admin",
-      passwordHash(password),
-    );
-    insert.run(
-      "vansales_test01",
-      "Arun Kumar",
-      "sales",
-      passwordHash(password),
-    );
-    insert.run("vansales_test02", "Meera Das", "sales", passwordHash(password));
-    const names = [
-      "Raja Variety",
-      "Dutta Variety",
-      "Puja Electronics",
-      "Bhola Variety",
-      "Sen General Store",
-      "New Town Traders",
-      "Mitra Stores",
-      "Lake Road Retail",
-      "City Provisions",
-      "Bose Electronics",
-    ];
-    const customer = db.prepare(
-      "INSERT INTO customers(name,code,address,phone,zone,route) VALUES(?,?,?,?,?,?)",
-    );
-    names.forEach((name, i) =>
-      customer.run(
-        name,
-        `WBD${String(22793 + i).padStart(7, "0")}`,
-        `${12 + i * 3} Market Road, Durgapur, West Bengal`,
-        `80175182${String(90 + i).padStart(2, "0")}`,
-        i < 5 ? "A Zone" : "B Zone",
-        i < 5 ? "Durgapur market" : "Lake Road",
-      ),
-    );
-  }
-  transaction(db, () => migrateModules(db));
-  const app = Fastify({ logger, bodyLimit: 64 * 1024 });
+  const db = await openDatabase({ url: databaseUrl, path: dbPath });
+  if (migrate) await migrateModules(db, today());
+  if (seed) await seedDatabase(db);
+  const app = Fastify({ logger, bodyLimit: 64 * 1024, trustProxy: true });
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
+  if (corsOrigins.length)
+    await app.register(cors, {
+      origin: corsOrigins,
+      credentials: true,
+      allowedHeaders: ["Content-Type", "X-Journey-Request", "Authorization"],
+    });
   app.decorate("db", db);
-  app.addHook("onClose", () => db.close());
+  app.addHook("onClose", async () => db.close());
+  const publicPaths = new Set([
+    "/api/login",
+    "/api/mobile/login",
+    "/api/health",
+    "/api/application-update",
+    "/api/application-shell",
+    "/api/app-version",
+    "/api/test/reset",
+  ]);
   app.addHook("onRequest", async (request, reply) => {
     if (!request.url.startsWith("/api/")) return;
     reply
       .header("Cache-Control", "no-store")
       .header("X-Content-Type-Options", "nosniff");
+    const path = request.url.split("?")[0];
     // A custom header plus same-origin requests prevents cross-site form submissions.
     if (
       ["POST", "PUT", "PATCH", "DELETE"].includes(request.method) &&
-      request.headers["x-journey-request"] !== "1"
+      request.headers["x-journey-request"] !== "1" &&
+      !path.startsWith("/api/test/")
     )
       throw fail(403, "Request must originate from Journey Plan");
-    if (
-      [
-        "/api/login",
-        "/api/health",
-        "/api/application-update",
-        "/api/application-shell",
-        "/api/app-version",
-      ].includes(request.url.split("?")[0])
-    )
-      return;
-    const session = request.cookies.journey_session;
+    if (publicPaths.has(path) || path.startsWith("/api/test/")) return;
+    const token = sessionToken(request);
     const user =
-      session &&
-      db
+      token &&
+      (await db
         .prepare(
           "SELECT u.id,u.username,u.name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>? AND u.active=1",
         )
-        .get(digest(session), Date.now());
+        .get(digest(token), Date.now()));
     if (!user) throw fail(401, "Please sign in again");
     request.user = user;
   });
@@ -150,13 +104,26 @@ export async function createApp({
       throw fail(403, "Administrator access required");
   };
   registerCatalog(app, { db, requireAdmin });
-  const { generate } = registerRoutes(app, { db, requireAdmin, today });
+  const { generate, validateRoute } = registerRoutes(app, {
+    db,
+    requireAdmin,
+    today,
+  });
+  const { setPlanStatus } = registerRecordActions(app, {
+    db,
+    requireAdmin,
+    today,
+    validateRoute,
+  });
   const userData = (user) => ({
     ...user,
     date: today(),
     timezone: process.env.BUSINESS_TIMEZONE || "Asia/Kolkata",
   });
-  app.get("/api/health", async () => ({ status: "ok" }));
+  app.get("/api/health", async () => {
+    await db.prepare("SELECT 1 AS ok").get();
+    return { status: "ok", database: "ok" };
+  });
   // API navigations bypass legacy offline navigation fallbacks. This serves only
   // the public shell; every business API still requires its normal session.
   app.get("/api/application-shell", async (_request, reply) => {
@@ -178,15 +145,41 @@ export async function createApp({
         ),
       ),
   );
-  app.get("/api/app-version", async () =>
-    existsSync(resolve("dist/version.json"))
-      ? JSON.parse(readFileSync(resolve("dist/version.json"), "utf8"))
-      : {
-          version: "2.0.0",
-          buildId: "development",
-          features: "admin-modules-v2",
-        },
-  );
+  app.get("/api/app-version", async () => {
+    if (existsSync(resolve("dist/version.json")))
+      return JSON.parse(readFileSync(resolve("dist/version.json"), "utf8"));
+    return {
+      version: process.env.APP_VERSION || "2.0.0",
+      buildId: process.env.APP_BUILD || "development",
+      features: "admin-modules-v2",
+    };
+  });
+  async function authenticate(username, password) {
+    if (!text(username, 100) || !text(password, 200))
+      throw fail(400, "Enter a username and password");
+    const user = await db
+      .prepare("SELECT * FROM users WHERE username=?")
+      .get(username.trim());
+    const fallback = await db
+      .prepare("SELECT password_hash FROM users LIMIT 1")
+      .get();
+    const matches = passwordMatches(
+      password,
+      user?.password_hash || fallback?.password_hash,
+    );
+    if (!user || !matches || !user.active)
+      throw fail(401, "Username or password is incorrect");
+    return user;
+  }
+  async function createSession(user, mobile) {
+    await db.prepare("DELETE FROM sessions WHERE expires<?").run(Date.now());
+    const token = randomBytes(32).toString("hex");
+    const expires = Date.now() + (mobile ? 30 * 24 : 12) * 60 * 60 * 1000;
+    await db
+      .prepare("INSERT INTO sessions(token_hash,user_id,expires) VALUES(?,?,?)")
+      .run(digest(token), user.id, expires);
+    return { token, expires };
+  }
   app.post(
     "/api/login",
     {
@@ -199,31 +192,12 @@ export async function createApp({
     },
     async (request, reply) => {
       const { username, password } = request.body || {};
-      if (!text(username, 100) || !text(password, 200))
-        throw fail(400, "Enter a username and password");
-      const user = db
-        .prepare("SELECT * FROM users WHERE username=?")
-        .get(username.trim());
-      const fallback = db
-        .prepare("SELECT password_hash FROM users LIMIT 1")
-        .get().password_hash;
-      const matches = passwordMatches(
-        password,
-        user?.password_hash || fallback,
-      );
-      if (!user || !matches || !user.active)
-        throw fail(401, "Username or password is incorrect");
+      const user = await authenticate(username, password);
       if (request.cookies.journey_session)
-        db.prepare("DELETE FROM sessions WHERE token_hash=?").run(
-          digest(request.cookies.journey_session),
-        );
-      db.prepare("DELETE FROM sessions WHERE expires<?").run(Date.now());
-      const token = randomBytes(32).toString("hex");
-      db.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
-        digest(token),
-        user.id,
-        Date.now() + 12 * 60 * 60 * 1000,
-      );
+        await db
+          .prepare("DELETE FROM sessions WHERE token_hash=?")
+          .run(digest(request.cookies.journey_session));
+      const { token } = await createSession(user, false);
       reply.setCookie("journey_session", token, {
         path: "/",
         httpOnly: true,
@@ -239,28 +213,56 @@ export async function createApp({
       });
     },
   );
+  app.post(
+    "/api/mobile/login",
+    {
+      config: {
+        rateLimit: {
+          max: Number(process.env.LOGIN_RATE_LIMIT || 15),
+          timeWindow: "1 minute",
+        },
+      },
+    },
+    async (request) => {
+      const { username, password } = request.body || {};
+      const user = await authenticate(username, password);
+      const { token, expires } = await createSession(user, true);
+      return {
+        token,
+        expiresAt: new Date(expires).toISOString(),
+        user: userData({
+          id: user.id,
+          username: user.username,
+          name: user.name,
+          role: user.role,
+        }),
+      };
+    },
+  );
   app.get("/api/me", async (request) => userData(request.user));
   app.post("/api/logout", async (request, reply) => {
-    db.prepare("DELETE FROM sessions WHERE token_hash=?").run(
-      digest(request.cookies.journey_session),
-    );
+    const token = sessionToken(request);
+    if (token)
+      await db
+        .prepare("DELETE FROM sessions WHERE token_hash=?")
+        .run(digest(token));
     reply.clearCookie("journey_session", { path: "/" });
     return { ok: true };
   });
   app.get("/api/admin/data", async (request) => {
     requireAdmin(request);
     return {
-      users: db
+      users: await db
         .prepare(
           "SELECT id,name,username FROM users WHERE role='sales' AND active=1 ORDER BY name",
         )
         .all(),
-      customers: db
+      customers: await db
         .prepare("SELECT * FROM customers WHERE active=1 ORDER BY name")
         .all(),
-      plans: db
+      plans: await db
         .prepare(
-          "SELECT p.*,u.name AS assignee,(SELECT count(*) FROM stops s WHERE s.plan_id=p.id) AS customer_count FROM plans p JOIN users u ON p.user_id=u.id ORDER BY p.scheduled_date DESC,p.id DESC",
+          "SELECT p.*,u.name AS assignee,(SELECT count(*)::int FROM stops s WHERE s.plan_id=p.id) AS customer_count FROM plans p JOIN users u ON p.user_id=u.id ORDER BY p.scheduled_date DESC,p.id DESC",
         )
         .all(),
     };
@@ -284,24 +286,20 @@ export async function createApp({
         "Provide a name, valid date, salesperson, and distinct customers (maximum 200)",
       );
     if (
-      !db
+      !(await db
         .prepare(
           "SELECT id FROM users WHERE id=? AND role='sales' AND active=1",
         )
-        .get(userId)
+        .get(userId))
     )
       throw fail(400, "Choose a valid salesperson");
-    if (
-      customerIds.some(
-        (id) => !db.prepare("SELECT id FROM customers WHERE id=?").get(id),
-      )
-    )
-      throw fail(400, "A selected customer no longer exists");
-    db.exec("BEGIN");
-    try {
-      const result = db
+    for (const id of customerIds)
+      if (!(await db.prepare("SELECT id FROM customers WHERE id=?").get(id)))
+        throw fail(400, "A selected customer no longer exists");
+    const id = await db.transaction(async (tx) => {
+      const result = await tx
         .prepare(
-          "INSERT INTO plans(name,scheduled_date,user_id,status,created_by) VALUES(?,?,?,?,?)",
+          "INSERT INTO plans(name,scheduled_date,user_id,status,created_by) VALUES(?,?,?,?,?) RETURNING id",
         )
         .run(
           name.trim(),
@@ -310,50 +308,42 @@ export async function createApp({
           activate ? "active" : "draft",
           request.user.id,
         );
-      const id = Number(result.lastInsertRowid);
-      customerIds.forEach((customerId, position) =>
-        db
+      const planId = Number(result.lastInsertRowid);
+      for (const [position, customerId] of customerIds.entries())
+        await tx
           .prepare(
             "INSERT INTO stops(plan_id,customer_id,position) VALUES(?,?,?)",
           )
-          .run(id, customerId, position),
-      );
-      db.exec("COMMIT");
-      return reply.code(201).send({ id });
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
+          .run(planId, customerId, position);
+      return planId;
+    });
+    return reply.code(201).send({ id });
   });
   app.post("/api/plans/:id/activate", async (request) => {
     requireAdmin(request);
-    const result = db
-      .prepare("UPDATE plans SET status='active' WHERE id=?")
-      .run(request.params.id);
-    if (!result.changes) throw fail(404, "Journey Plan not found");
-    return { ok: true };
+    return setPlanStatus(Number(request.params.id), true);
   });
   app.get("/api/today", async (request) => {
     if (request.user.role !== "sales")
       throw fail(403, "Salesperson access required");
-    generate();
+    await generate();
     const date = today();
-    const plans = db
+    const plans = await db
       .prepare(
         "SELECT p.id,p.name,p.scheduled_date,coalesce(r.company_id,(SELECT c.company_id FROM stops s JOIN customers c ON c.id=s.customer_id WHERE s.plan_id=p.id LIMIT 1)) AS company_id FROM plans p LEFT JOIN route_templates r ON r.id=p.route_id WHERE p.user_id=? AND p.scheduled_date=? AND p.status='active' ORDER BY p.id",
       )
       .all(request.user.id, date);
-    const stops = db
+    const stops = await db
       .prepare(
-        `SELECT s.*,c.name,c.code,c.address,c.phone,c.zone,c.route,c.company_id,c.sector,c.town,c.dealer_category,c.shop_category,c.visit_frequency,c.latitude,c.longitude,
+        `SELECT s.*,c.name,c.code,c.address,c.phone,c.zone,c.route,c.company_id,c.sector,c.town,c.dealer_category,c.shop_category,coalesce(nullif(s.visit_frequency,''),c.visit_frequency) AS visit_frequency,c.latitude,c.longitude,
         (SELECT name FROM masters WHERE id=c.stockist_id) AS stockist_name,
         (SELECT o.created_at FROM orders o JOIN stops z ON z.id=o.stop_id WHERE z.customer_id=c.id ORDER BY o.id DESC LIMIT 1) AS last_order_at,
         (SELECT o.quantity*o.unit_price_cents FROM orders o JOIN stops z ON z.id=o.stop_id WHERE z.customer_id=c.id ORDER BY o.id DESC LIMIT 1) AS last_order_cents,
-        (SELECT avg(o.quantity*o.unit_price_cents) FROM orders o JOIN stops z ON z.id=o.stop_id WHERE z.customer_id=c.id) AS average_order_cents,
+        (SELECT avg(o.quantity*o.unit_price_cents)::int FROM orders o JOIN stops z ON z.id=o.stop_id WHERE z.customer_id=c.id) AS average_order_cents,
         p.name AS plan_name FROM stops s JOIN plans p ON p.id=s.plan_id JOIN customers c ON c.id=s.customer_id WHERE p.user_id=? AND p.scheduled_date=? AND p.status='active' ORDER BY p.id,s.position`,
       )
       .all(request.user.id, date);
-    const orders = db
+    const orders = await db
       .prepare(
         `SELECT o.* FROM orders o JOIN stops s ON s.id=o.stop_id JOIN plans p ON p.id=s.plan_id WHERE p.user_id=? AND p.scheduled_date=? AND p.status='active' ORDER BY o.id`,
       )
@@ -367,7 +357,7 @@ export async function createApp({
     if (!text(body.operationId, 100) || !Number.isInteger(body.version))
       throw fail(400, "A valid operation and version are required");
     const fingerprint = JSON.stringify({ stopId: request.params.id, body });
-    const prior = db
+    const prior = await db
       .prepare("SELECT * FROM operations WHERE id=?")
       .get(body.operationId);
     if (prior) {
@@ -378,7 +368,7 @@ export async function createApp({
         throw fail(409, "Operation identifier has already been used");
       return JSON.parse(prior.response);
     }
-    const stop = db
+    const stop = await db
       .prepare(
         "SELECT s.*,p.user_id,p.scheduled_date,p.status AS plan_status FROM stops s JOIN plans p ON p.id=s.plan_id WHERE s.id=? AND p.user_id=?",
       )
@@ -418,43 +408,65 @@ export async function createApp({
         "Provide an item, quantity from 1 to 10,000, and a valid price with at most two decimals",
       );
     const stamp = new Date().toISOString();
-    db.exec("BEGIN");
-    try {
-      db.prepare(
-        "UPDATE stops SET status=?,notes=?,version=version+1,updated_at=? WHERE id=?",
-      ).run(body.status, body.notes, stamp, stop.id);
+    return db.transaction(async (tx) => {
+      await tx
+        .prepare(
+          "UPDATE stops SET status=?,notes=?,version=version+1,updated_at=? WHERE id=?",
+        )
+        .run(body.status, body.notes, stamp, stop.id);
       let orderId = null;
       if (order) {
         const [rupees, fraction = ""] = order.unitPrice.split(".");
         const cents = Number(rupees) * 100 + Number(fraction.padEnd(2, "0"));
         orderId = Number(
-          db
-            .prepare(
-              "INSERT INTO orders(stop_id,description,quantity,unit_price_cents,created_at) VALUES(?,?,?,?,?)",
-            )
-            .run(
-              stop.id,
-              order.description.trim(),
-              order.quantity,
-              cents,
-              stamp,
-            ).lastInsertRowid,
+          (
+            await tx
+              .prepare(
+                "INSERT INTO orders(stop_id,description,quantity,unit_price_cents,created_at) VALUES(?,?,?,?,?) RETURNING id",
+              )
+              .run(
+                stop.id,
+                order.description.trim(),
+                order.quantity,
+                cents,
+                stamp,
+              )
+          ).lastInsertRowid,
         );
       }
       const response = { ok: true, version: stop.version + 1, orderId };
-      db.prepare("INSERT INTO operations VALUES(?,?,?,?)").run(
-        body.operationId,
-        request.user.id,
-        fingerprint,
-        JSON.stringify(response),
-      );
-      db.exec("COMMIT");
+      await tx
+        .prepare(
+          "INSERT INTO operations(id,user_id,fingerprint,response) VALUES(?,?,?,?)",
+        )
+        .run(
+          body.operationId,
+          request.user.id,
+          fingerprint,
+          JSON.stringify(response),
+        );
       return response;
-    } catch (error) {
-      db.exec("ROLLBACK");
-      throw error;
-    }
+    });
   });
+  if (process.env.E2E === "1") {
+    const e2eSecret = (request) => {
+      if (request.headers["x-e2e-secret"] !== (process.env.E2E_SECRET || "e2e"))
+        throw fail(403, "Forbidden");
+    };
+    app.post("/api/test/reset", async (request) => {
+      e2eSecret(request);
+      await db.exec(
+        "TRUNCATE operations, orders, stops, plans, route_customers, route_templates, sessions, customers, users, masters RESTART IDENTITY CASCADE",
+      );
+      await seedDatabase(db);
+      return { ok: true };
+    });
+    app.post("/api/test/expire-sessions", async (request) => {
+      e2eSecret(request);
+      await db.prepare("DELETE FROM sessions").run();
+      return { ok: true };
+    });
+  }
   const dist = resolve("dist");
   if (serveStatic && existsSync(dist)) {
     await app.register(staticFiles, {

@@ -1,3 +1,4 @@
+import { RecordActions, RecordDetails } from "./RecordActions";
 import { useState } from "react";
 import { api, messageOf, type User } from "../data";
 import { useResource, Feedback, PageHeading, Modal, Empty } from "./common";
@@ -9,6 +10,7 @@ export function Users({ user }: { user: User }) {
   const [editing, setEditing] = useState<Partial<Employee> | null>(null);
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
+  const [viewing, setViewing] = useState<Employee | null>(null);
   const [busy, setBusy] = useState(false);
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -19,7 +21,7 @@ export function Users({ user }: { user: User }) {
       await api("/admin/users", {
         ...values,
         id: editing?.id,
-        active: values.active === "on",
+        active: editing?.id ? !!editing.active : values.active === "on",
         employee_role_id: Number(values.employee_role_id) || null,
       });
       setEditing(null);
@@ -98,15 +100,22 @@ export function Users({ user }: { user: User }) {
                     </span>
                   </td>
                   <td>
-                    <button
-                      className="secondary"
-                      onClick={() => {
+                    <RecordActions
+                      kind="users"
+                      id={person.id}
+                      name={person.name}
+                      active={!!person.active}
+                      onView={() => setViewing(person)}
+                      onEdit={() => {
                         setError("");
                         setEditing(person);
                       }}
-                    >
-                      Edit user
-                    </button>
+                      canChangeStatus={person.id !== user.id}
+                      onChanged={async (message) => {
+                        setNotice(message);
+                        await reload();
+                      }}
+                    />
                   </td>
                 </tr>
               ))}
@@ -115,6 +124,22 @@ export function Users({ user }: { user: User }) {
         </div>
       ) : (
         <Empty />
+      )}
+      {viewing && (
+        <RecordDetails
+          title="User details"
+          onClose={() => setViewing(null)}
+          fields={[
+            ["Name", viewing.name],
+            ["Username", viewing.username],
+            [
+              "Access role",
+              viewing.role === "admin" ? "Administrator" : "Van sales",
+            ],
+            ["Employee role", viewing.employee_role],
+            ["Status", viewing.active ? "Active" : "Inactive"],
+          ]}
+        />
       )}
       {editing && (
         <Modal
@@ -199,9 +224,15 @@ export function Users({ user }: { user: User }) {
                 type="checkbox"
                 name="active"
                 defaultChecked={!!editing.active}
+                disabled={!!editing.id}
               />
               Active account
             </label>
+            {editing.id && (
+              <p className="subtle small">
+                Change status from the listing's Actions menu.
+              </p>
+            )}
             <button className="primary full" disabled={busy}>
               {busy ? "Saving…" : "Save user"}
             </button>
