@@ -55,7 +55,7 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
               {total ? (
                 <ol className="route-line" aria-label="Today's visit stops">
                   {data.stops.slice(0, 16).map((stop) => (
-                    <li key={stop.id} className={stop.status}>
+                    <li key={stop.id} className={`is-${stop.status}`}>
                       <span className="sr-only">
                         {stop.name}: {stop.status.replace("_", " ")}
                       </span>
@@ -71,7 +71,7 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
                   ["Zero sales", "zero_sales"],
                 ].map(([label, status]) => (
                   <span key={status}>
-                    <i className={status} aria-hidden="true" />
+                    <i className={`is-${status}`} aria-hidden="true" />
                     {label}
                     <strong>
                       {

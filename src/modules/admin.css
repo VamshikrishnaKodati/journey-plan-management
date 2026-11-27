@@ -224,18 +224,18 @@
   background: #fff;
   border: 2px solid #b9c9bf;
 }
-.route-line li.visited::after {
+.route-line li.is-visited::after {
   background: var(--green);
   border-color: var(--green);
 }
-.route-line li.pending::after {
+.route-line li.is-pending::after {
   border-color: #b98a2e;
 }
-.route-line li.missed::after {
+.route-line li.is-missed::after {
   background: #a1432f;
   border-color: #a1432f;
 }
-.route-line li.zero_sales::after {
+.route-line li.is-zero_sales::after {
   background: #6b7a70;
   border-color: #6b7a70;
 }
@@ -259,18 +259,18 @@
   border: 2px solid #b9c9bf;
   background: #fff;
 }
-.route-legend i.visited {
+.route-legend i.is-visited {
   background: var(--green);
   border-color: var(--green);
 }
-.route-legend i.pending {
+.route-legend i.is-pending {
   border-color: #b98a2e;
 }
-.route-legend i.missed {
+.route-legend i.is-missed {
   background: #a1432f;
   border-color: #a1432f;
 }
-.route-legend i.zero_sales {
+.route-legend i.is-zero_sales {
   background: #6b7a70;
   border-color: #6b7a70;
 }
@@ -957,7 +957,7 @@ td .danger {
 .progress-metrics dd {
   margin: 8px 0 0;
   font-size: clamp(1.25rem, 1.8vw, 1.65rem);
-  font-weight: 650;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 .progress-completion {
