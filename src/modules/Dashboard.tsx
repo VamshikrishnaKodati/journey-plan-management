@@ -1,11 +1,3 @@
-import {
-  Route,
-  CircleCheck,
-  Users,
-  UserRound,
-  CalendarDays,
-  Clock,
-} from "lucide-react";
 import { useResource, Feedback, PageHeading } from "./common";
 import type { DashboardData } from "./models";
 import { dateLabel } from "../ui";
@@ -14,12 +6,12 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
   const { data, error, busy, reload } =
     useResource<DashboardData>("/admin/dashboard");
   const cards = [
-    ["Total routes", "routes", Route, "routes"],
-    ["Active routes", "activeRoutes", CircleCheck, "routes"],
-    ["Total customers", "customers", Users, "customers"],
-    ["Van sales users", "salesUsers", UserRound, "users"],
-    ["Today's plans", "todayRoutes", CalendarDays, "tracking"],
-    ["Pending visits today", "pendingVisits", Clock, "tracking"],
+    ["Total routes", "routes", "routes"],
+    ["Active routes", "activeRoutes", "routes"],
+    ["Total customers", "customers", "customers"],
+    ["Van sales users", "salesUsers", "users"],
+    ["Today's plans", "todayRoutes", "tracking"],
+    ["Pending visits today", "pendingVisits", "tracking"],
   ] as const;
   const total = data?.stops.length || 0;
   const visited =
@@ -41,19 +33,14 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
         <>
           <p className="dashboard-date">{dateLabel(data.date)}</p>
           <section className="metric-grid" aria-label="Operations summary">
-            {cards.map(([label, key, Icon, page]) => (
+            {cards.map(([label, key, page]) => (
               <button
                 className="metric-card"
                 key={key}
                 onClick={() => navigate(page)}
               >
-                <span className={`metric-icon ${key}`}>
-                  <Icon size={22} />
-                </span>
-                <span>
-                  <span className="subtle">{label}</span>
-                  <strong>{data.counts[key]}</strong>
-                </span>
+                <span className="subtle">{label}</span>
+                <strong>{data.counts[key]}</strong>
               </button>
             ))}
           </section>
@@ -65,27 +52,36 @@ export function Dashboard({ navigate }: { navigate: (page: string) => void }) {
                   {visited} of {total} visited
                 </span>
               </div>
-              {[
-                ["Visited", "visited"],
-                ["Pending", "pending"],
-                ["Missed", "missed"],
-                ["Zero sales", "zero_sales"],
-              ].map(([label, status]) => {
-                const count = data.stops.filter(
-                  (stop) => stop.status === status,
-                ).length;
-                return (
-                  <div className="breakdown" key={status}>
-                    <span>{label}</span>
-                    <progress
-                      value={count}
-                      max={Math.max(1, total)}
-                      aria-label={`${label} visits`}
-                    />
-                    <strong>{count}</strong>
-                  </div>
-                );
-              })}
+              {total ? (
+                <ol className="route-line" aria-label="Today's visit stops">
+                  {data.stops.slice(0, 16).map((stop) => (
+                    <li key={stop.id} className={stop.status}>
+                      <span className="sr-only">
+                        {stop.name}: {stop.status.replace("_", " ")}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+              <div className="route-legend">
+                {[
+                  ["Visited", "visited"],
+                  ["Pending", "pending"],
+                  ["Missed", "missed"],
+                  ["Zero sales", "zero_sales"],
+                ].map(([label, status]) => (
+                  <span key={status}>
+                    <i className={status} aria-hidden="true" />
+                    {label}
+                    <strong>
+                      {
+                        data.stops.filter((stop) => stop.status === status)
+                          .length
+                      }
+                    </strong>
+                  </span>
+                ))}
+              </div>
               <p className="subtle small">
                 Counts include recorded daily plans. Cancelled assignments
                 remain available in Track Progress.

@@ -62,7 +62,7 @@ export default function AdminWorkspace({
         >
           <Route size={28} />
           <span>
-            Van Sales<small>Journey Plan Management</small>
+            Journey Plan<small>Van sales management</small>
           </span>
         </a>
         <nav aria-label="Administration modules">
@@ -111,7 +111,7 @@ export default function AdminWorkspace({
           {page === "masters" && <Masters />}
         </main>
         <footer className="admin-footer">
-          Van Sales · v{__APP_VERSION__} · Daily plans and field operations
+          Journey Plan · v{__APP_VERSION__} · Daily plans and field operations
         </footer>
       </div>
     </div>

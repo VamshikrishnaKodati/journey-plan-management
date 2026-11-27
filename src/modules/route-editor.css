@@ -1,4 +1,4 @@
-﻿.frequency-choices {
+.frequency-choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
@@ -27,9 +27,9 @@
   font-size: 0.8125rem;
 }
 .frequency-choices [aria-selected="true"] {
-  border-color: #245cce;
-  background: #f0f5ff;
-  box-shadow: inset 0 0 0 1px #245cce;
+  border-color: #185d46;
+  background: #edf4ef;
+  box-shadow: inset 0 0 0 1px #185d46;
 }
 .customer-selection-tools {
   display: grid;
@@ -86,8 +86,8 @@
   flex-shrink: 0;
 }
 .assignment-badge {
-  color: #245cce;
-  background: #edf3ff;
+  color: #185d46;
+  background: #edf4ef;
   font-size: 0.75rem;
   padding: 4px 8px;
   border-radius: 4px;
@@ -123,13 +123,13 @@
 }
 .weekday-tabs .has-assignments,
 .date-cell.has-assignments {
-  background: #edf3ff;
-  border-color: #aac4ef;
+  background: #edf4ef;
+  border-color: #b9c9bf;
 }
 .weekday-tabs [aria-selected="true"] {
-  outline: 2px solid #245cce;
+  outline: 2px solid #185d46;
   outline-offset: -2px;
-  color: #1a4caa;
+  color: #124735;
 }
 .route-wizard .schedule-date-grid {
   grid-template-columns: repeat(7, minmax(44px, 1fr));
@@ -144,7 +144,7 @@
   border-radius: 4px;
 }
 .route-wizard .date-cell.selected {
-  box-shadow: inset 0 0 0 2px #245cce;
+  box-shadow: inset 0 0 0 2px #185d46;
 }
 .day-schedule-panel {
   border-top: 1px solid var(--line);
@@ -231,7 +231,7 @@
   margin-top: 24px;
   border-top: 1px solid var(--line);
   background: white;
-  box-shadow: 0 -4px 12px #182b4a08;
+  box-shadow: 0 -4px 12px #182b1f08;
 }
 .wizard-step-position {
   order: 2;
