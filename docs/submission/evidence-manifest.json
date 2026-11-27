@@ -1,0 +1,107 @@
+{
+  "prepared": "27 November 2026",
+  "assignment": {
+    "passed": 9,
+    "failed": 0,
+    "notExecuted": 1
+  },
+  "serverCalendar": {
+    "baselinePassed": 55,
+    "newTimingPassed": 6,
+    "distinctPassed": 61
+  },
+  "latestRouteBrowser": {
+    "startTime": "2026-11-27T05:24:35.249Z",
+    "duration": 143611.057,
+    "expected": 12,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "selectionRerun": {
+    "startTime": "2026-11-27T05:29:42.230Z",
+    "duration": 40812.776000000005,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "browserWorkflowCatalogue": 35,
+  "sources": [
+    {
+      "path": "docs/evidence/chromium-summary.json",
+      "sha256": "f379d708d03cdef93e999a97a7147bcaf890fdbfb75ba76e2abe10cd33e68e68",
+      "bytes": 18850
+    },
+    {
+      "path": "docs/evidence/action-menu-summary.json",
+      "sha256": "fe48b4ed972a7e354d711184f807808c67ca9972b8176b9864b3bd4b3cfc4f67",
+      "bytes": 14340
+    },
+    {
+      "path": "docs/evidence/visit-scheduling-summary.json",
+      "sha256": "af874afa2f6553486c8a1622641fcabfedcb8141380a1f1f86912995c2e84a6a",
+      "bytes": 16608
+    },
+    {
+      "path": "docs/evidence/track-progress-summary.json",
+      "sha256": "9b3c07f00545a2bd35eda3d22d0109d15d0e3c65a4e727b87108d949a14a43a9",
+      "bytes": 4797
+    },
+    {
+      "path": "docs/evidence/route-ui-summary.json",
+      "sha256": "dd29f804ac63d70d5d2859fd9ad8a4319adc621db870ad219665f210ca76c00f",
+      "bytes": 4443
+    },
+    {
+      "path": ".review-assets/route-ui-api-final.log",
+      "sha256": "81c591201721272156dafd0750c3c17a8066119a2f284e51b436a59190941ac1",
+      "bytes": 10802
+    },
+    {
+      "path": ".review-assets/route-timing-api.log",
+      "sha256": "0fb7e593882032a4dad4bc384ce1a671dfc1f27fe4b00c4b309686f79a6e6d38",
+      "bytes": 1348
+    },
+    {
+      "path": ".review-assets/progress-isolated/results.json",
+      "sha256": "c7f2390b9a1497dba4f3662a6a2806822a6b0fbd07560b0c00e946845573fb2b",
+      "bytes": 16399
+    },
+    {
+      "path": ".review-assets/route-ui-review-final/results.json",
+      "sha256": "1f452b5c5538fb275d141391ab0a14eaa02ee7766f40687fd93b68c559026024",
+      "bytes": 19343
+    },
+    {
+      "path": ".review-assets/route-ui-selection-final/results.json",
+      "sha256": "46b777007cad0fdc6ac05496a1348fe604f81676c8a589272a9cede2a5b7396b",
+      "bytes": 11287
+    },
+    {
+      "path": "test-results/results.json",
+      "sha256": "2abead5747c708280b46b5d5fb4915800e938c311513943b77a70d955bc866ec",
+      "bytes": 30342
+    },
+    {
+      "path": "docs/chromium-review-2026-11-26.md",
+      "sha256": "b7f901b149c0fdc229e6a97c8cabd7d87268372e4a9ad7e13dfd64bda5d1ff58",
+      "bytes": 6641
+    },
+    {
+      "path": "docs/test-report.md",
+      "sha256": "fff9c0d2190d22e93bfd755cc2d27a0e998a6c41a26578e16a749027500c004e",
+      "bytes": 22390
+    },
+    {
+      "path": "docs/track-progress-review-2026-11-27.md",
+      "sha256": "f270c7a1a292fa2fa58917da27049d017992cebaf82f21f30172891a98c67aa1",
+      "bytes": 8581
+    },
+    {
+      "path": "docs/route-ui-review-2026-11-27.md",
+      "sha256": "a3dab322586f2321768d18835249fa36a87d9e5e507574f105b8911040555c0f",
+      "bytes": 12335
+    }
+  ]
+}

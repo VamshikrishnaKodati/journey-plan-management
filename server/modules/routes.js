@@ -29,7 +29,9 @@ export function storedSchedule(record, fallback) {
 }
 
 export function storedVisitTimes(stop) {
-  return typeof stop.visit_times === "string" ? JSON.parse(stop.visit_times) : stop.visit_times || {};
+  return typeof stop.visit_times === "string"
+    ? JSON.parse(stop.visit_times)
+    : stop.visit_times || {};
 }
 
 export function registerRoutes(app, { db, requireAdmin, today }) {
@@ -109,7 +111,10 @@ export function registerRoutes(app, { db, requireAdmin, today }) {
         customers: body.customers.map((stop) => ({
           ...stop,
           ...normalizeVisitSchedule(stop, baseSchedule),
-          visit_times: normalizeVisitTimes(stop.visit_times, normalizeVisitSchedule(stop, baseSchedule)),
+          visit_times: normalizeVisitTimes(
+            stop.visit_times,
+            normalizeVisitSchedule(stop, baseSchedule),
+          ),
         })),
       };
     } catch (error) {
@@ -139,7 +144,11 @@ export function registerRoutes(app, { db, requireAdmin, today }) {
         );
     }
     for (const date of representativeDates(body.valid_from, body.valid_to)) {
-      const timeline = buildVisitTimeline(body.customers, date, body.start_time);
+      const timeline = buildVisitTimeline(
+        body.customers,
+        date,
+        body.start_time,
+      );
       if (timeline.errors.length) throw fail(400, timeline.errors[0]);
     }
     if (
@@ -168,11 +177,31 @@ export function registerRoutes(app, { db, requireAdmin, today }) {
               "SELECT * FROM route_customers WHERE route_id=? ORDER BY position",
             )
             .all(peer.id)
-        ).map((stop) => ({ ...stop, ...storedSchedule(stop, peerSchedule), visit_times: storedVisitTimes(stop) }));
+        ).map((stop) => ({
+          ...stop,
+          ...storedSchedule(stop, peerSchedule),
+          visit_times: storedVisitTimes(stop),
+        }));
         for (const date of representativeDates(first, last)) {
-          const own = buildVisitTimeline(body.customers, date, body.start_time).visits;
-          const other = buildVisitTimeline(peerStops, date, peer.start_time).visits;
-          if (own.some(visit => other.some(peerVisit => visit.startMinute < peerVisit.endMinute && visit.endMinute > peerVisit.startMinute)))
+          const own = buildVisitTimeline(
+            body.customers,
+            date,
+            body.start_time,
+          ).visits;
+          const other = buildVisitTimeline(
+            peerStops,
+            date,
+            peer.start_time,
+          ).visits;
+          if (
+            own.some((visit) =>
+              other.some(
+                (peerVisit) =>
+                  visit.startMinute < peerVisit.endMinute &&
+                  visit.endMinute > peerVisit.startMinute,
+              ),
+            )
+          )
             throw fail(
               409,
               `Schedule overlaps ${peer.name} for this salesperson on ${date}`,
@@ -236,7 +265,11 @@ export function registerRoutes(app, { db, requireAdmin, today }) {
               "SELECT rc.* FROM route_customers rc JOIN customers c ON c.id=rc.customer_id WHERE rc.route_id=? AND c.active=1 ORDER BY rc.position",
             )
             .all(route.id)
-        ).map((stop) => ({ ...stop, ...storedSchedule(stop, base), visit_times: storedVisitTimes(stop) }));
+        ).map((stop) => ({
+          ...stop,
+          ...storedSchedule(stop, base),
+          visit_times: storedVisitTimes(stop),
+        }));
         const due = customers.filter((stop) => isVisitDue(stop, date));
         const eligible =
           due.length > 0 || (!customers.length && isVisitDue(base, date));

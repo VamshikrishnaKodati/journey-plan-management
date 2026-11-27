@@ -1,0 +1,16 @@
+{
+  "pdf": "Journey-Plan-Test-Submission.pdf",
+  "pages": 32,
+  "bytes": 1192982,
+  "sha256": "97ffde85b504bdf93cf2d7bbf7e120e506f69791144055aecc5f5708323872cd",
+  "embeddedScreenshotObjects": 7,
+  "assignmentScenarioReferences": 10,
+  "apiCalendarCaseReferences": 61,
+  "browserWorkflowReferences": 35,
+  "defectReferences": 16,
+  "contentsPageReferences": "verified",
+  "pageSize": "A4",
+  "unexecutedPhysicalTesting": "explicitly disclosed",
+  "textAndImageValidation": "passed",
+  "visualLayoutInspection": "defect table, mobile/details figures and schedule excerpts inspected"
+}

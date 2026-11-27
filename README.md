@@ -11,11 +11,13 @@ A Van Sales application for planning customer visits and recording field work. A
 
 ## Start here
 
+- [Single PDF submission: complete test report, defects and screenshots](docs/submission/Journey-Plan-Test-Submission.pdf)
 - [Deployment, production verification and mobile client](docs/deployment.md)
 - [How we built it, step by step](docs/BUILD_GUIDE.md)
 - [Complete features and module boundaries](docs/modules.md)
 - [Standardized record action menus](docs/action-menus.md)
 - [Daily, Weekly and Monthly customer schedules](docs/visit-scheduling.md)
+- [Compact route creation UI and verification](docs/route-ui-review-2026-11-27.md)
 - [Track Progress filters, sales and completion rules](docs/track-progress.md)
 - [Requirements and business decisions](docs/requirements.md)
 - [Latest scheduling verification](docs/visit-scheduling-review-2026-11-27.md)
@@ -163,6 +165,14 @@ docs/             Build guide, deployment, requirements and public media
 ```
 
 ## Latest update
+
+Route creation now has prominent frequency controls, compact searchable checkbox selection, direct frequency moves, weekday tabs, a seven-column monthly grid, three-dot timing actions and drag/menu sequencing. Saved per-day/date clocks and the combined preview use the same timeline as generated Journey Plans. The four-step workflow and existing records are preserved.
+
+Verification: **55 baseline server/calendar checks plus 6 new timing checks passed**. The **12-case route browser matrix passed** across desktop, phone and tablet; a final three-case selection-layout rerun also passed. See the [UI checklist, actual results and screenshots](docs/route-ui-review-2026-11-27.md).
+
+![Compact monthly timing and combined date-wise preview](docs/media/route-combined-preview.png)
+
+### Previous Track Progress update
 
 **Track Progress** now supports inclusive date ranges, customer search, route/employee/plan/frequency/outcome filters, total sales and completion summaries, sorting, pagination and filtered CSV export. The shared three-dot menu opens read-only visit, sales-order and notes details. Completion counts **Visited + Zero Sales**, excluding Pending and Missed.
 

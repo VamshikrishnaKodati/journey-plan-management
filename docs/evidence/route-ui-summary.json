@@ -1,0 +1,132 @@
+{
+  "source": "Route creation and schedule UI review, 27 November 2026, Asia/Kolkata",
+  "baselineServerCalendarSuite": {
+    "passed": 55,
+    "failed": 0,
+    "durationMs": 160255.7095,
+    "log": ".review-assets/route-ui-api-final.log"
+  },
+  "newTimingSuite": {
+    "passed": 6,
+    "failed": 0,
+    "durationMs": 38404.0365,
+    "log": ".review-assets/route-timing-api.log"
+  },
+  "combinedDistinctServerCalendarChecks": 61,
+  "browserRouteMatrix": {
+    "startTime": "2026-11-27T05:24:35.249Z",
+    "duration": 143611.057,
+    "expected": 12,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "finalCompactSelectionRerun": {
+    "startTime": "2026-11-27T05:29:42.230Z",
+    "duration": 40812.776000000005,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "note": "The final three-case rerun follows a CSS row-direction correction and adds a maximum-row-height assertion. These three cases repeat cases from the 12-case matrix; they are not additional distinct workflows.",
+  "browserCases": [
+    {
+      "title": "four-step route wizard configures assignments, customer sequence, schedule and review",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "durationMs": 9717
+    },
+    {
+      "title": "four-step route wizard configures assignments, customer sequence, schedule and review",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "durationMs": 8020
+    },
+    {
+      "title": "four-step route wizard configures assignments, customer sequence, schedule and review",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "durationMs": 6877
+    },
+    {
+      "title": "compact selection supports search, bulk selection, frequency moves, sequencing and saved timing",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "durationMs": 12274
+    },
+    {
+      "title": "compact selection supports search, bulk selection, frequency moves, sequencing and saved timing",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "durationMs": 11347
+    },
+    {
+      "title": "compact selection supports search, bulk selection, frequency moves, sequencing and saved timing",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "durationMs": 13355
+    },
+    {
+      "title": "day and date timing edit round-trips and combined preview matches generated Journey Plan",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "durationMs": 9211
+    },
+    {
+      "title": "day and date timing edit round-trips and combined preview matches generated Journey Plan",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "durationMs": 10263
+    },
+    {
+      "title": "day and date timing edit round-trips and combined preview matches generated Journey Plan",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "durationMs": 12491
+    },
+    {
+      "title": "validation waits for Next, checks cross-frequency conflicts and retains accessible responsive controls",
+      "project": "desktop-chromium",
+      "outcome": "expected",
+      "durationMs": 10072
+    },
+    {
+      "title": "validation waits for Next, checks cross-frequency conflicts and retains accessible responsive controls",
+      "project": "mobile-chromium",
+      "outcome": "expected",
+      "durationMs": 12046
+    },
+    {
+      "title": "validation waits for Next, checks cross-frequency conflicts and retains accessible responsive controls",
+      "project": "tablet-chromium",
+      "outcome": "expected",
+      "durationMs": 15113
+    }
+  ],
+  "liveExistingAccountVerification": {
+    "existingLogin": "passed",
+    "legacyCustomers": 10,
+    "monthlyColumns": 7,
+    "readOnlyInspection": "passed",
+    "counts": {
+      "customers": 10,
+      "users": 3,
+      "plans": 4,
+      "stops": 24,
+      "orders": 2
+    },
+    "pageErrors": [],
+    "recordChanges": "none"
+  },
+  "rawResults": [
+    ".review-assets/route-ui-review-final/results.json",
+    ".review-assets/route-ui-selection-final/results.json"
+  ],
+  "build": "TypeScript and production/PWA build passed",
+  "limits": [
+    "Browser device emulation; physical touch drag and physical one-handed use not certified",
+    "Reordering is shared within each frequency; custom clocks can differ by weekday/month date",
+    "No new deployment, Lighthouse score or network benchmark claimed"
+  ]
+}

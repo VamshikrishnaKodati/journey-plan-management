@@ -96,3 +96,15 @@ These images come from the passing isolated Chromium tests using synthetic data.
 ![Ten visits, INR 8,500 sales and 70 percent completion](progress-summary.png)
 
 [Phone report](progress-phone.png) | [Tablet report](progress-tablet.png)
+
+
+## Compact route editor
+
+Genuine Chromium screenshots with synthetic test records:
+
+- [Compact customer selection](route-customers-compact.png)
+- [Phone checkbox rows](route-customers-phone.png)
+- [Seven-column monthly schedule](route-monthly-compact.png)
+- [Combined date-wise Journey Plan preview](route-combined-preview.png)
+
+See the [UI checklist and verification](../route-ui-review-2026-11-27.md).

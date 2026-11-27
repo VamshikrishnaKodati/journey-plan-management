@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
+import "./route-editor.css";
+import { useState } from "react";
 import { api, messageOf } from "../data";
 import { Feedback, Modal } from "./common";
-import { ActionMenu } from "./ActionMenu";
-import { GripVertical } from "lucide-react";
+import { RouteScheduleTable, JourneyPlanPreview } from "./RouteScheduleTable";
 import {
   normalizeVisitSchedule,
   isVisitDue,
@@ -44,9 +44,7 @@ const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
 
 type PickerTarget =
-  | { mode: "frequency"; frequency: VisitFrequency }
-  | { mode: "weekday"; day: number }
-  | { mode: "monthdate"; date: number };
+  { mode: "weekday"; day: number } | { mode: "monthdate"; date: number };
 
 function materializeStops(initial: RouteRecord): RouteStop[] {
   const base: VisitSchedule = {
@@ -65,9 +63,9 @@ function materializeStops(initial: RouteRecord): RouteStop[] {
           frequency === "daily"
             ? allWeekdays
             : frequency === "weekly"
-              ? [...(stop.weekdays?.length ? stop.weekdays : base.weekdays)].sort(
-                  (a, b) => a - b,
-                )
+              ? [
+                  ...(stop.weekdays?.length ? stop.weekdays : base.weekdays),
+                ].sort((a, b) => a - b)
               : [],
         month_dates:
           frequency === "monthly"
@@ -147,10 +145,16 @@ export function RouteWizard({
   const [customerSearch, setCustomerSearch] = useState("");
   const [assignmentFilter, setAssignmentFilter] = useState("all");
   const [selectedWeekday, setSelectedWeekday] = useState(1);
-  const [timingEdit, setTimingEdit] = useState<{customerId:number; key:string; automatic:boolean; time:string; duration:number; priority:RouteStop["priority"]} | null>(null);
+  const [timingEdit, setTimingEdit] = useState<{
+    customerId: number;
+    key: string;
+    automatic: boolean;
+    time: string;
+    duration: number;
+    priority: RouteStop["priority"];
+  } | null>(null);
   const [timingError, setTimingError] = useState("");
   const [notice, setNotice] = useState("");
-  const touchDrag = useRef<number | null>(null);
   const [customerFrequency, setCustomerFrequency] =
     useState<VisitFrequency>("daily");
   const [scheduleFrequency, setScheduleFrequency] =
@@ -203,39 +207,135 @@ export function RouteWizard({
     `Customer ${id}`;
   const customerCode = (id: number) =>
     catalog.customers.find((customer) => customer.id === id)?.code || "";
-  const scheduledStops = draft.customers.map(stop => ({...stop, ...scheduleForStop(stop), name: customerName(stop.customer_id)}));
-  const timeline = buildVisitTimeline(scheduledStops, effectiveDate, draft.start_time);
+  const scheduledStops = draft.customers.map((stop) => ({
+    ...stop,
+    ...scheduleForStop(stop),
+    name: customerName(stop.customer_id),
+  }));
+  const timeline = buildVisitTimeline(
+    scheduledStops,
+    effectiveDate,
+    draft.start_time,
+  );
   const minute = timeline.finishMinute;
-  const schedule = scheduledStops.map((stop,index) => ({...stop, sequence:index+1, due: isVisitDue(stop,effectiveDate), time: timeline.visits.find(visit=>visit.customer_id===stop.customer_id)?.time || "Not scheduled"}));
-  const timingFor = (customerId:number, value=effectiveDate) => buildVisitTimeline(scheduledStops,value,draft.start_time).visits.find(stop=>stop.customer_id===customerId);
-  function contextDate(frequency: VisitFrequency) {
-    const matches = (value:string) => frequency === "weekly" ? new Date(`${value}T12:00:00Z`).getUTCDay() === selectedWeekday : Number(value.slice(8,10)) === selectedMonthDate;
-    return frequency === "daily" || matches(effectiveDate) ? effectiveDate : [...representativeDates(draft.valid_from,draft.valid_to)].find(matches) || effectiveDate;
+  const schedule = scheduledStops.map((stop, index) => ({
+    ...stop,
+    sequence: index + 1,
+    due: isVisitDue(stop, effectiveDate),
+    time:
+      timeline.visits.find((visit) => visit.customer_id === stop.customer_id)
+        ?.time || "Not scheduled",
+  }));
+  const timingFor = (customerId: number, value = effectiveDate) =>
+    buildVisitTimeline(scheduledStops, value, draft.start_time).visits.find(
+      (stop) => stop.customer_id === customerId,
+    );
+  function contextDate(
+    frequency: VisitFrequency,
+    occurrence = frequency === "weekly" ? selectedWeekday : selectedMonthDate,
+  ) {
+    const matches = (value: string) =>
+      frequency === "weekly"
+        ? new Date(`${value}T12:00:00Z`).getUTCDay() === occurrence
+        : Number(value.slice(8, 10)) === occurrence;
+    return frequency === "daily" || matches(effectiveDate)
+      ? effectiveDate
+      : [...representativeDates(draft.valid_from, draft.valid_to)].find(
+          matches,
+        ) || effectiveDate;
   }
-  const visibleCustomers = customers.filter(customer => {
-    const assigned = draft.customers.find(stop=>stop.customer_id===customer.id);
-    return `${customer.name} ${customer.code} ${customer.address}`.toLowerCase().includes(customerSearch.toLowerCase()) &&
-      (assignmentFilter === "all" || (assignmentFilter === "unassigned" ? !assigned : assigned && stopFrequency(assigned) === assignmentFilter));
+  const visibleCustomers = customers.filter((customer) => {
+    const assigned = draft.customers.find(
+      (stop) => stop.customer_id === customer.id,
+    );
+    return (
+      `${customer.name} ${customer.code} ${customer.address}`
+        .toLowerCase()
+        .includes(customerSearch.toLowerCase()) &&
+      (assignmentFilter === "all" ||
+        (assignmentFilter === "unassigned"
+          ? !assigned
+          : assigned && stopFrequency(assigned) === assignmentFilter))
+    );
   });
-  function assignCustomers(ids:number[], selected:boolean) {
-    setDraft(previous => {
-      const remaining = previous.customers.filter(stop=> !ids.includes(stop.customer_id) || (!selected && (stop.frequency || previous.frequency) !== customerFrequency));
-      const assigned = selected ? ids.map(id => {
-        const existing = previous.customers.find(stop=>stop.customer_id===id);
-        return existing && (existing.frequency || previous.frequency) === customerFrequency ? existing : {
-          customer_id:id, duration:existing?.duration || 30, priority:existing?.priority || "normal" as const, frequency:customerFrequency,
-          weekdays:customerFrequency === "daily" ? allWeekdays : [], month_dates:[], visit_times:{},
-        };
-      }) : [];
-      return {...previous, customers:[...remaining,...assigned].sort((a,b)=>frequencyOrder[(a.frequency || previous.frequency)]-frequencyOrder[(b.frequency || previous.frequency)])};
+  function assignCustomers(ids: number[], selected: boolean) {
+    setDraft((previous) => {
+      const remaining = previous.customers.filter(
+        (stop) =>
+          !ids.includes(stop.customer_id) ||
+          (!selected &&
+            (stop.frequency || previous.frequency) !== customerFrequency),
+      );
+      const assigned = selected
+        ? ids.map((id) => {
+            const existing = previous.customers.find(
+              (stop) => stop.customer_id === id,
+            );
+            return existing &&
+              (existing.frequency || previous.frequency) === customerFrequency
+              ? existing
+              : {
+                  customer_id: id,
+                  duration: existing?.duration || 30,
+                  priority: existing?.priority || ("normal" as const),
+                  frequency: customerFrequency,
+                  weekdays: customerFrequency === "daily" ? allWeekdays : [],
+                  month_dates: [],
+                  visit_times: {},
+                };
+          })
+        : [];
+      return {
+        ...previous,
+        customers: [...remaining, ...assigned].sort(
+          (a, b) =>
+            frequencyOrder[a.frequency || previous.frequency] -
+            frequencyOrder[b.frequency || previous.frequency],
+        ),
+      };
     });
   }
-  function frequencyTabs(active:VisitFrequency, onChange:(value:VisitFrequency)=>void, label:string) {
-    return <div className="frequency-choices" role="tablist" aria-label={label}>{visitFrequencies.map((frequency,index)=><button type="button" role="tab" key={frequency} tabIndex={active===frequency ? 0 : -1} aria-selected={active===frequency} onClick={()=>onChange(frequency)} onKeyDown={event=>{
-      if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
-      event.preventDefault();const next = event.key === "Home" ? 0 : event.key === "End" ? 2 : (index+(event.key === "ArrowRight" ? 1 : -1)+3)%3;
-      onChange(visitFrequencies[next]);(event.currentTarget.parentElement?.children[next] as HTMLButtonElement)?.focus();
-    }}><strong>{frequencyLabels[frequency]}</strong><span>{plural(grouped[frequency].length,"customer")}</span></button>)}</div>;
+  function frequencyTabs(
+    active: VisitFrequency,
+    onChange: (value: VisitFrequency) => void,
+    label: string,
+  ) {
+    return (
+      <div className="frequency-choices" role="tablist" aria-label={label}>
+        {visitFrequencies.map((frequency, index) => (
+          <button
+            type="button"
+            role="tab"
+            key={frequency}
+            tabIndex={active === frequency ? 0 : -1}
+            aria-selected={active === frequency}
+            onClick={() => onChange(frequency)}
+            onKeyDown={(event) => {
+              if (
+                !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+              )
+                return;
+              event.preventDefault();
+              const next =
+                event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? 2
+                    : (index + (event.key === "ArrowRight" ? 1 : -1) + 3) % 3;
+              onChange(visitFrequencies[next]);
+              (
+                event.currentTarget.parentElement?.children[
+                  next
+                ] as HTMLButtonElement
+              )?.focus();
+            }}
+          >
+            <strong>{frequencyLabels[frequency]}</strong>
+            <span>{plural(grouped[frequency].length, "customer")}</span>
+          </button>
+        ))}
+      </div>
+    );
   }
   const frequencyCounts = (
     <div
@@ -258,11 +358,6 @@ export function RouteWizard({
   }
   const pickerOptions = (): Customer[] => {
     if (!picker) return [];
-    if (picker.mode === "frequency")
-      return customers.filter(
-        (customer) =>
-          !draft.customers.some((stop) => stop.customer_id === customer.id),
-      );
     const list = picker.mode === "weekday" ? grouped.weekly : grouped.monthly;
     return list
       .filter((stop) =>
@@ -281,33 +376,13 @@ export function RouteWizard({
       .includes(pickerSearch.toLowerCase()),
   );
   const pickerTitle = picker
-    ? picker.mode === "frequency"
-      ? `Add ${frequencyLabels[picker.frequency]} customers`
-      : picker.mode === "weekday"
-        ? `Add customers to ${weekdayNames[picker.day]}`
-        : `Add customers to date ${picker.date}`
+    ? picker.mode === "weekday"
+      ? `Add customers to ${weekdayNames[picker.day]}`
+      : `Add customers to date ${picker.date}`
     : "";
   function applyPicker() {
     if (!picker || !pickerSelected.length) return;
-    if (picker.mode === "frequency") {
-      const frequency = picker.frequency;
-      const additions: RouteStop[] = pickerSelected.map((customerId) => ({
-        customer_id: customerId,
-        duration: 30,
-        priority: "normal",
-        frequency,
-        weekdays: frequency === "daily" ? allWeekdays : [],
-        month_dates: [],
-      }));
-      setDraft((previous) => ({
-        ...previous,
-        customers: [...previous.customers, ...additions].sort(
-          (a, b) =>
-            frequencyOrder[a.frequency || previous.frequency] -
-            frequencyOrder[b.frequency || previous.frequency],
-        ),
-      }));
-    } else if (picker.mode === "weekday") {
+    if (picker.mode === "weekday") {
       const day = picker.day;
       setDraft((previous) => ({
         ...previous,
@@ -362,7 +437,11 @@ export function RouteWizard({
           ? {
               ...stop,
               weekdays: (stop.weekdays || []).filter((item) => item !== day),
-              visit_times: Object.fromEntries(Object.entries(stop.visit_times || {}).filter(([key])=>key !== String(day))),
+              visit_times: Object.fromEntries(
+                Object.entries(stop.visit_times || {}).filter(
+                  ([key]) => key !== String(day),
+                ),
+              ),
             }
           : stop,
       ),
@@ -375,23 +454,50 @@ export function RouteWizard({
         stop.customer_id === customerId
           ? {
               ...stop,
-              month_dates: (stop.month_dates || []).filter((item) => item !== dateNumber),
-              visit_times: Object.fromEntries(Object.entries(stop.visit_times || {}).filter(([key])=>key !== String(dateNumber))),
+              month_dates: (stop.month_dates || []).filter(
+                (item) => item !== dateNumber,
+              ),
+              visit_times: Object.fromEntries(
+                Object.entries(stop.visit_times || {}).filter(
+                  ([key]) => key !== String(dateNumber),
+                ),
+              ),
             }
           : stop,
       ),
     }));
   }
-  function moveCustomer(customerId:number, targetId:number) {
-    setDraft(previous => {
-      const list=[...previous.customers]; const source=list.findIndex(stop=>stop.customer_id===customerId), target=list.findIndex(stop=>stop.customer_id===targetId);
-      if(source<0 || target<0 || source===target || list[source].frequency !== list[target].frequency) return previous;
-      const [stop]=list.splice(source,1);list.splice(target,0,stop);return {...previous,customers:list};
+  function moveCustomer(customerId: number, targetId: number) {
+    setDraft((previous) => {
+      const list = [...previous.customers];
+      const source = list.findIndex((stop) => stop.customer_id === customerId),
+        target = list.findIndex((stop) => stop.customer_id === targetId);
+      if (
+        source < 0 ||
+        target < 0 ||
+        source === target ||
+        list[source].frequency !== list[target].frequency
+      )
+        return previous;
+      const [stop] = list.splice(source, 1);
+      list.splice(target, 0, stop);
+      return { ...previous, customers: list };
     });
   }
-  function editTiming(stop:RouteStop, value:string) {
-    const key=visitTimeKey(scheduleForStop(stop),value);
-    setTimingError("");setTimingEdit({customerId:stop.customer_id,key,automatic:!stop.visit_times?.[key],time:stop.visit_times?.[key] || timingFor(stop.customer_id,value)?.time || draft.start_time,duration:stop.duration,priority:stop.priority});
+  function editTiming(stop: RouteStop, value: string) {
+    const key = visitTimeKey(scheduleForStop(stop), value);
+    setTimingError("");
+    setTimingEdit({
+      customerId: stop.customer_id,
+      key,
+      automatic: !stop.visit_times?.[key],
+      time:
+        stop.visit_times?.[key] ||
+        timingFor(stop.customer_id, value)?.time ||
+        draft.start_time,
+      duration: stop.duration,
+      priority: stop.priority,
+    });
   }
   function validateSchedule() {
     try {
@@ -401,7 +507,10 @@ export function RouteWizard({
           throw new Error(
             `${customerName(stop.customer_id)} needs at least one weekly day`,
           );
-        if (stopFrequency(stop) === "monthly" && !(stop.month_dates || []).length)
+        if (
+          stopFrequency(stop) === "monthly" &&
+          !(stop.month_dates || []).length
+        )
           throw new Error(
             `${customerName(stop.customer_id)} needs at least one monthly date`,
           );
@@ -411,14 +520,24 @@ export function RouteWizard({
           stop.duration < 1 ||
           stop.duration > 480
         )
-          throw new Error("Each visit needs a duration between 1 and 480 minutes");
+          throw new Error(
+            "Each visit needs a duration between 1 and 480 minutes",
+          );
         if (!["low", "normal", "high"].includes(stop.priority))
           throw new Error("Choose a valid visit priority");
       }
-      for (const stop of draft.customers) normalizeVisitTimes(stop.visit_times, scheduleForStop(stop));
-      for (const value of representativeDates(draft.valid_from,draft.valid_to)) {
-        const result=buildVisitTimeline(scheduledStops,value,draft.start_time);
-        if(result.errors.length) throw new Error(result.errors[0]);
+      for (const stop of draft.customers)
+        normalizeVisitTimes(stop.visit_times, scheduleForStop(stop));
+      for (const value of representativeDates(
+        draft.valid_from,
+        draft.valid_to,
+      )) {
+        const result = buildVisitTimeline(
+          scheduledStops,
+          value,
+          draft.start_time,
+        );
+        if (result.errors.length) throw new Error(result.errors[0]);
       }
       return "";
     } catch (error) {
@@ -440,7 +559,9 @@ export function RouteWizard({
           return;
         }
       }
-      setError(""); setNotice(""); setStep(step + 1);
+      setError("");
+      setNotice("");
+      setStep(step + 1);
       return;
     }
     setBusy(true);
@@ -460,118 +581,38 @@ export function RouteWizard({
       setBusy(false);
     }
   }
-  const renderScheduleTable = (stops: RouteStop[], empty: string) =>
-    stops.length ? (
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Sequence</th>
-              <th>Customer</th>
-              <th>Schedule</th>
-              <th>Visit time</th>
-              <th>Duration</th>
-              <th>Priority</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stops.map((stop) => {
-              const value = scheduleForStop(stop);
-              const name = customerName(stop.customer_id);
-              const timing = timingFor(stop.customer_id);
-              const emptySchedule =
-                (value.frequency === "weekly" && !value.weekdays.length) ||
-                (value.frequency === "monthly" && !value.month_dates.length);
-              return (
-                <tr key={stop.customer_id}>
-                  <td>{timing?.sequence}</td>
-                  <td>{name}</td>
-                  <td>
-                    {emptySchedule ? (
-                      <span className="status missed">
-                        No {value.frequency === "weekly" ? "days" : "dates"}{" "}
-                        selected
-                      </span>
-                    ) : (
-                      scheduleSummary(value)
-                    )}
-                  </td>
-                  <td className="mono">{timing?.time}</td>
-                  <td>
-                    <label className="sr-only" htmlFor={`duration-${stop.customer_id}`}>
-                      Duration for {name}
-                    </label>
-                    <input
-                      id={`duration-${stop.customer_id}`}
-                      className="short-input"
-                      type="number"
-                      min={1}
-                      max={480}
-                      value={stop.duration}
-                      required
-                      onChange={(event) =>
-                        changeStop(stop.customer_id, {
-                          duration: Number(event.target.value),
-                        })
-                      }
-                    />
-                    <span className="small subtle"> minutes</span>
-                  </td>
-                  <td>
-                    <select
-                      aria-label={`Priority for ${name}`}
-                      value={stop.priority}
-                      onChange={(event) =>
-                        changeStop(stop.customer_id, {
-                          priority: event.target.value as
-                            | "low"
-                            | "normal"
-                            | "high",
-                        })
-                      }
-                    >
-                      <option value="low">Low</option>
-                      <option value="normal">Normal</option>
-                      <option value="high">High</option>
-                    </select>
-                  </td>
-                  <td>
-                    <div className="row-actions">
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() =>
-                          moveWithinFrequency(stop.customer_id, -1)
-                        }
-                      >
-                        Move earlier
-                      </button>
-                      <button
-                        type="button"
-                        className="secondary"
-                        onClick={() => moveWithinFrequency(stop.customer_id, 1)}
-                      >
-                        Move later
-                      </button>
-                      <button
-                        type="button"
-                        className="danger"
-                        onClick={() => removeCustomer(stop.customer_id)}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    ) : (
-      <p className="notice">{empty}</p>
+  function renderScheduleTable(
+    stops: RouteStop[],
+    empty: string,
+    value = effectiveDate,
+    remove = removeCustomer,
+  ) {
+    return (
+      <RouteScheduleTable
+        stops={stops}
+        visits={
+          buildVisitTimeline(scheduledStops, value, draft.start_time).visits
+        }
+        startTime={draft.start_time}
+        empty={empty}
+        nameOf={customerName}
+        codeOf={customerCode}
+        onMove={moveCustomer}
+        onEdit={(stop) => editTiming(stop, value)}
+        onRemove={remove}
+      />
     );
+  }
+  const preview = (
+    <JourneyPlanPreview
+      date={effectiveDate}
+      from={draft.valid_from}
+      to={draft.valid_to}
+      onDate={setPreviewDate}
+      visits={timeline.visits}
+      finishMinute={timeline.finishMinute}
+    />
+  );
   return (
     <section className="route-wizard">
       <button className="text-button" onClick={onClose}>
@@ -795,91 +836,120 @@ export function RouteWizard({
         )}
         {step === 1 && (
           <section className="panel">
-            <div className="section-title">
-              <h2>Visit frequency and customers</h2>
-              <span>{plural(draft.customers.length, "customer")} selected</span>
-            </div>
+            <h2>Visit frequency &amp; customers</h2>
             <p className="subtle">
-              Choose a frequency, then add its customers. Selections are kept
-              when you switch between Daily, Weekly and Monthly.
+              Select a frequency and assign customers. Selecting a customer in
+              another frequency moves their assignment.
             </p>
-            <div
-              className="visit-tabs frequency-tabs"
-              role="tablist"
-              aria-label="Visit frequencies"
-            >
-              {visitFrequencies.map((frequency) => (
-                <button
-                  key={frequency}
-                  type="button"
-                  role="tab"
-                  aria-selected={customerFrequency === frequency}
-                  className={
-                    customerFrequency === frequency ? "selected" : ""
-                  }
-                  onClick={() => setCustomerFrequency(frequency)}
-                >
-                  {frequencyLabels[frequency]}{" "}
-                  <span>{grouped[frequency].length}</span>
-                </button>
-              ))}
-            </div>
+            {frequencyTabs(
+              customerFrequency,
+              setCustomerFrequency,
+              "Visit frequencies",
+            )}
             <section
               role="tabpanel"
               aria-label={`${frequencyLabels[customerFrequency]} customers`}
               className="frequency-panel"
             >
-              <div className="section-title">
-                <h3>{frequencyLabels[customerFrequency]} customers</h3>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() =>
-                    openPicker({
-                      mode: "frequency",
-                      frequency: customerFrequency,
-                    })
-                  }
-                >
-                  Add customers
-                </button>
+              <h3>Select {frequencyLabels[customerFrequency]} customers</h3>
+              <div className="customer-selection-tools">
+                <label>
+                  Search customers
+                  <input
+                    type="search"
+                    placeholder="Name, code or address"
+                    value={customerSearch}
+                    onChange={(event) => setCustomerSearch(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Assignment filter
+                  <select
+                    value={assignmentFilter}
+                    onChange={(event) =>
+                      setAssignmentFilter(event.target.value)
+                    }
+                  >
+                    <option value="all">All customers</option>
+                    <option value="unassigned">Unassigned</option>
+                    {visitFrequencies.map((frequency) => (
+                      <option key={frequency} value={frequency}>
+                        {frequencyLabels[frequency]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
-              {grouped[customerFrequency].length ? (
-                <ul className="schedule-customer-list">
-                  {grouped[customerFrequency].map((stop) => (
-                    <li key={stop.customer_id}>
+              <label className="check-label select-all-customers">
+                <input
+                  type="checkbox"
+                  checked={
+                    !!visibleCustomers.length &&
+                    visibleCustomers.every((customer) =>
+                      grouped[customerFrequency].some(
+                        (stop) => stop.customer_id === customer.id,
+                      ),
+                    )
+                  }
+                  disabled={!visibleCustomers.length}
+                  onChange={(event) =>
+                    assignCustomers(
+                      visibleCustomers.map((customer) => customer.id),
+                      event.target.checked,
+                    )
+                  }
+                />
+                Select all matching customers
+              </label>
+              <div
+                className="compact-customer-list"
+                role="group"
+                aria-label="Customer selection"
+              >
+                {visibleCustomers.map((customer) => {
+                  const assigned = draft.customers.find(
+                      (stop) => stop.customer_id === customer.id,
+                    ),
+                    frequency = assigned && stopFrequency(assigned);
+                  return (
+                    <label className="compact-customer-row" key={customer.id}>
+                      <input
+                        type="checkbox"
+                        checked={frequency === customerFrequency}
+                        onChange={(event) =>
+                          assignCustomers([customer.id], event.target.checked)
+                        }
+                      />
                       <span>
-                        <strong>{customerName(stop.customer_id)}</strong>
-                        <small>{customerCode(stop.customer_id)}</small>
+                        <strong>{customer.name}</strong>
+                        <small>{customer.code}</small>
                       </span>
-                      <button
-                        type="button"
-                        className="danger"
-                        onClick={() => removeCustomer(stop.customer_id)}
-                      >
-                        Remove
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="notice">
-                  No customers assigned to {frequencyLabels[customerFrequency]}.
-                  Use Add customers to select them.
-                </p>
-              )}
+                      {frequency && frequency !== customerFrequency && (
+                        <span className="assignment-badge">
+                          {frequencyLabels[frequency]}
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
+                {!visibleCustomers.length && (
+                  <p>No customers match this search and filter.</p>
+                )}
+              </div>
             </section>
-            {frequencyCounts}
-            <p className="subtle small">
-              A customer belongs to one frequency. To move a customer, remove it
-              here and add it to another frequency. Weekly days and monthly
-              dates are assigned in the next step.
+            <p className="selection-total">
+              Total selected: <strong>{draft.customers.length}</strong>
             </p>
           </section>
         )}
         {step === 2 && (
           <section className="panel">
             <h2>Schedule configuration</h2>
+            {frequencyTabs(
+              scheduleFrequency,
+              setScheduleFrequency,
+              "Schedule frequencies",
+            )}
             <div className="schedule-timing-bar">
               <label>
                 First visit time
@@ -887,74 +957,49 @@ export function RouteWizard({
                   type="time"
                   value={bulkTime}
                   onChange={(event) => setBulkTime(event.target.value)}
-                  required
                 />
               </label>
               <button
                 type="button"
                 className="secondary"
                 onClick={() => {
-                  set("start_time", bulkTime);
+                  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(bulkTime)) {
+                    setError("Choose a valid first visit time");
+                    return;
+                  }
+                  setDraft((previous) => ({
+                    ...previous,
+                    start_time: bulkTime,
+                    customers: previous.customers.map((stop) => ({
+                      ...stop,
+                      visit_times: {},
+                    })),
+                  }));
                   setError("");
+                  setNotice(
+                    `Start time set to ${bulkTime}. Custom times cleared; eligible visits run sequentially across all frequencies.`,
+                  );
                 }}
               >
-                Apply time to all
+                Apply Time to All
               </button>
-              <label>
-                Preview date
-                <input
-                  type="date"
-                  value={effectiveDate}
-                  min={draft.valid_from}
-                  max={draft.valid_to}
-                  required
-                  onChange={(event) => setPreviewDate(event.target.value)}
-                />
-              </label>
             </div>
             <p className="subtle small">
-              Visit times follow the customer sequence and duration from the
-              first visit time. Apply time to all sets this start time for all
-              three frequencies. Finish: {timeOf(minute)}.
+              Applied start: {draft.start_time}. Apply Time to All resets custom
+              times and rebuilds a sequential schedule from this start, using
+              each visit's duration. Edit Timing changes one recurring day/date.
+              Drag a row to reorder, or use its Actions menu.
             </p>
-            <div
-              className="visit-tabs frequency-tabs"
-              role="tablist"
-              aria-label="Schedule frequencies"
-            >
-              {visitFrequencies.map((frequency) => (
-                <button
-                  key={frequency}
-                  type="button"
-                  role="tab"
-                  aria-selected={scheduleFrequency === frequency}
-                  className={
-                    scheduleFrequency === frequency ? "selected" : ""
-                  }
-                  onClick={() => setScheduleFrequency(frequency)}
-                >
-                  {frequencyLabels[frequency]}{" "}
-                  <span>{grouped[frequency].length}</span>
-                </button>
-              ))}
-            </div>
             {scheduleFrequency === "daily" && (
               <section
                 role="tabpanel"
                 aria-label="Daily schedule"
                 className="schedule-frequency-panel"
               >
-                <div className="section-title">
-                  <h3>Daily schedule</h3>
-                  <span>{plural(grouped.daily.length, "customer")}</span>
-                </div>
-                <p className="subtle small">
-                  Daily customers are visited every day inside the route
-                  validity dates.
-                </p>
+                <h3>Daily schedule</h3>
                 {renderScheduleTable(
                   grouped.daily,
-                  "No daily customers. Add them in the previous step.",
+                  "No daily customers selected.",
                 )}
               </section>
             )}
@@ -964,79 +1009,81 @@ export function RouteWizard({
                 aria-label="Weekly schedule"
                 className="schedule-frequency-panel"
               >
-                <div className="section-title">
-                  <h3>Weekly schedule</h3>
-                  <span>{plural(grouped.weekly.length, "customer")}</span>
-                </div>
+                <h3>Weekly schedule</h3>
                 <p className="subtle small">
-                  Assign each weekly customer to one or more weekdays. The same
-                  customer can be assigned to multiple days.
+                  Select a weekday to assign customers and configure their visit
+                  times.
                 </p>
-                {grouped.weekly.some(
-                  (stop) => !(stop.weekdays || []).length,
-                ) && (
-                  <p className="notice error" role="alert">
-                    Every Weekly customer needs at least one weekday before you
-                    continue.
-                  </p>
-                )}
-                <div className="weekday-grid">
+                <div
+                  className="weekday-tabs"
+                  role="tablist"
+                  aria-label="Weekdays"
+                >
                   {orderedWeekdays.map((day) => {
-                    const dayStops = grouped.weekly.filter((stop) =>
-                      (stop.weekdays || []).includes(day),
-                    );
+                    const count = grouped.weekly.filter((stop) =>
+                      stop.weekdays?.includes(day),
+                    ).length;
                     return (
-                      <section
-                        className="weekday-card"
+                      <button
+                        type="button"
+                        role="tab"
                         key={day}
-                        aria-label={`${weekdayNames[day]} schedule`}
+                        aria-selected={selectedWeekday === day}
+                        className={count ? "has-assignments" : ""}
+                        onClick={() => setSelectedWeekday(day)}
                       >
-                        <div className="weekday-card-header">
-                          <h4>{weekdayNames[day]}</h4>
-                          <span>
-                            {plural(dayStops.length, "customer")}
-                          </span>
-                        </div>
-                        {dayStops.length ? (
-                          <ul>
-                            {dayStops.map((stop) => (
-                              <li key={stop.customer_id}>
-                                <span>{customerName(stop.customer_id)}</span>
-                                <button
-                                  type="button"
-                                  className="text-button"
-                                  onClick={() =>
-                                    removeWeekday(stop.customer_id, day)
-                                  }
-                                >
-                                  Remove
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="subtle small">No customers</p>
-                        )}
-                        <button
-                          type="button"
-                          className="secondary"
-                          onClick={() =>
-                            openPicker({ mode: "weekday", day })
-                          }
-                        >
-                          Add customers
-                        </button>
-                      </section>
+                        {weekdayNames[day]}
+                        <span>{count}</span>
+                      </button>
                     );
                   })}
                 </div>
-                <h3 className="form-section-heading">
-                  Weekly customer timing
-                </h3>
-                {renderScheduleTable(
-                  grouped.weekly,
-                  "No weekly customers. Add them in the previous step.",
-                )}
+                <section
+                  className="day-schedule-panel"
+                  role="tabpanel"
+                  aria-label={`${weekdayNames[selectedWeekday]} schedule`}
+                >
+                  <div className="section-title">
+                    <h4>{weekdayNames[selectedWeekday]} schedule</h4>
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() =>
+                        openPicker({ mode: "weekday", day: selectedWeekday })
+                      }
+                    >
+                      Add Customers
+                    </button>
+                  </div>
+                  <p className="subtle small">
+                    Timing example for {contextDate("weekly")}. Reordering sets
+                    the shared weekly sequence; timing edits apply to{" "}
+                    {weekdayNames[selectedWeekday]} only.
+                  </p>
+                  {renderScheduleTable(
+                    grouped.weekly.filter((stop) =>
+                      stop.weekdays?.includes(selectedWeekday),
+                    ),
+                    "No customers assigned to this weekday.",
+                    contextDate("weekly"),
+                    (id) => removeWeekday(id, selectedWeekday),
+                  )}
+                </section>
+                <div className="schedule-totals">
+                  <span>
+                    Weekly unique customers{" "}
+                    <strong>{grouped.weekly.length}</strong>
+                  </span>
+                  <span>
+                    Total weekly visits{" "}
+                    <strong>
+                      {grouped.weekly.reduce(
+                        (sum, stop) => sum + (stop.weekdays?.length || 0),
+                        0,
+                      )}
+                    </strong>
+                  </span>
+                </div>
               </section>
             )}
             {scheduleFrequency === "monthly" && (
@@ -1045,23 +1092,11 @@ export function RouteWizard({
                 aria-label="Monthly schedule"
                 className="schedule-frequency-panel"
               >
-                <div className="section-title">
-                  <h3>Monthly schedule</h3>
-                  <span>{plural(grouped.monthly.length, "customer")}</span>
-                </div>
+                <h3>Monthly schedule</h3>
                 <p className="subtle small">
-                  Select a date to view and assign its customers. The same
-                  customer can be assigned to multiple dates. Dates that do not
-                  exist in a month are skipped.
+                  Select a date and assign customers for recurring monthly
+                  visits. Missing dates are skipped.
                 </p>
-                {grouped.monthly.some(
-                  (stop) => !(stop.month_dates || []).length,
-                ) && (
-                  <p className="notice error" role="alert">
-                    Every Monthly customer needs at least one date before you
-                    continue.
-                  </p>
-                )}
                 <div
                   className="schedule-date-grid"
                   role="group"
@@ -1070,13 +1105,13 @@ export function RouteWizard({
                   {Array.from({ length: 31 }, (_, index) => index + 1).map(
                     (day) => {
                       const count = grouped.monthly.filter((stop) =>
-                        (stop.month_dates || []).includes(day),
+                        stop.month_dates?.includes(day),
                       ).length;
                       return (
                         <button
                           type="button"
                           key={day}
-                          className={`date-cell ${selectedMonthDate === day ? "selected" : ""}`}
+                          className={`date-cell ${selectedMonthDate === day ? "selected" : ""} ${count ? "has-assignments" : ""}`}
                           aria-pressed={selectedMonthDate === day}
                           aria-label={`${day} of every month, ${plural(count, "customer")}`}
                           onClick={() => setSelectedMonthDate(day)}
@@ -1089,7 +1124,7 @@ export function RouteWizard({
                   )}
                 </div>
                 <section
-                  className="month-date-panel"
+                  className="day-schedule-panel"
                   aria-label={`Customers on date ${selectedMonthDate}`}
                 >
                   <div className="section-title">
@@ -1104,57 +1139,37 @@ export function RouteWizard({
                         })
                       }
                     >
-                      Add customers
+                      Add Customers
                     </button>
                   </div>
-                  {grouped.monthly.filter((stop) =>
-                    (stop.month_dates || []).includes(selectedMonthDate),
-                  ).length ? (
-                    <ul className="schedule-customer-list">
-                      {grouped.monthly
-                        .filter((stop) =>
-                          (stop.month_dates || []).includes(
-                            selectedMonthDate,
-                          ),
-                        )
-                        .map((stop) => (
-                          <li key={stop.customer_id}>
-                            <span>
-                              <strong>
-                                {customerName(stop.customer_id)}
-                              </strong>
-                              <small>{customerCode(stop.customer_id)}</small>
-                            </span>
-                            <button
-                              type="button"
-                              className="text-button"
-                              onClick={() =>
-                                removeMonthDate(
-                                  stop.customer_id,
-                                  selectedMonthDate,
-                                )
-                              }
-                            >
-                              Remove
-                            </button>
-                          </li>
-                        ))}
-                    </ul>
-                  ) : (
-                    <p className="subtle small">
-                      No customers assigned to this date.
-                    </p>
+                  <p className="subtle small">
+                    Timing example for {contextDate("monthly")}. Timing edits
+                    apply to date {selectedMonthDate} of each month.
+                  </p>
+                  {renderScheduleTable(
+                    grouped.monthly.filter((stop) =>
+                      stop.month_dates?.includes(selectedMonthDate),
+                    ),
+                    "No customers assigned to this date.",
+                    contextDate("monthly"),
+                    (id) => removeMonthDate(id, selectedMonthDate),
                   )}
                 </section>
-                <h3 className="form-section-heading">
-                  Monthly customer timing
-                </h3>
-                {renderScheduleTable(
-                  grouped.monthly,
-                  "No monthly customers. Add them in the previous step.",
-                )}
+                <p>
+                  Scheduled monthly dates:{" "}
+                  <strong>
+                    {
+                      new Set(
+                        grouped.monthly.flatMap(
+                          (stop) => stop.month_dates || [],
+                        ),
+                      ).size
+                    }
+                  </strong>
+                </p>
               </section>
             )}
+            {preview}
           </section>
         )}
         {step === 3 && (
@@ -1218,8 +1233,7 @@ export function RouteWizard({
                       return (
                         <li key={stop.customer_id}>
                           {customerName(stop.customer_id)} - every day -{" "}
-                          {timing?.time} · {stop.duration} min ·{" "}
-                          {stop.priority}
+                          {timing?.time} · {stop.duration} min · {stop.priority}
                         </li>
                       );
                     })}
@@ -1231,37 +1245,44 @@ export function RouteWizard({
               <section>
                 <h3>Weekly schedule</h3>
                 <p>{plural(grouped.weekly.length, "customer")}</p>
-                {orderedWeekdays.map((day) => {
-                  const dayStops = grouped.weekly.filter((stop) =>
-                    (stop.weekdays || []).includes(day),
-                  );
-                  return (
-                    <div className="review-day" key={day}>
-                      <h4>
-                        {weekdayNames[day]}{" "}
-                        <span className="subtle">
-                          {plural(dayStops.length, "customer")}
-                        </span>
-                      </h4>
-                      {dayStops.length ? (
-                        <ul>
-                          {dayStops.map((stop) => {
-                            const timing = timingFor(stop.customer_id);
-                            return (
-                              <li key={stop.customer_id}>
-                                {customerName(stop.customer_id)} -{" "}
-                                {timing?.time} · {stop.duration} min ·{" "}
-                                {stop.priority}
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      ) : (
-                        <p className="subtle small">No customers</p>
-                      )}
-                    </div>
-                  );
-                })}
+                {orderedWeekdays
+                  .filter((day) =>
+                    grouped.weekly.some((stop) => stop.weekdays?.includes(day)),
+                  )
+                  .map((day) => {
+                    const dayStops = grouped.weekly.filter((stop) =>
+                      (stop.weekdays || []).includes(day),
+                    );
+                    return (
+                      <div className="review-day" key={day}>
+                        <h4>
+                          {weekdayNames[day]}{" "}
+                          <span className="subtle">
+                            {plural(dayStops.length, "customer")}
+                          </span>
+                        </h4>
+                        {dayStops.length ? (
+                          <ul>
+                            {dayStops.map((stop) => {
+                              const timing = timingFor(
+                                stop.customer_id,
+                                contextDate("weekly", day),
+                              );
+                              return (
+                                <li key={stop.customer_id}>
+                                  {customerName(stop.customer_id)} -{" "}
+                                  {timing?.time} · {stop.duration} min ·{" "}
+                                  {stop.priority}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        ) : (
+                          <p className="subtle small">No customers</p>
+                        )}
+                      </div>
+                    );
+                  })}
               </section>
               <section>
                 <h3>Monthly schedule</h3>
@@ -1297,7 +1318,10 @@ export function RouteWizard({
                               (stop.month_dates || []).includes(day),
                             )
                             .map((stop) => {
-                              const timing = timingFor(stop.customer_id);
+                              const timing = timingFor(
+                                stop.customer_id,
+                                contextDate("monthly", day),
+                              );
                               return (
                                 <li key={stop.customer_id}>
                                   {customerName(stop.customer_id)} -{" "}
@@ -1333,7 +1357,17 @@ export function RouteWizard({
                       <td>{stop.sequence}</td>
                       <td>{stop.name}</td>
                       <td>{scheduleSummary(stop)}</td>
-                      <td className="mono">{stop.time}</td>
+                      <td className="mono">
+                        {stop.time}
+                        <small>
+                          {Object.entries(stop.visit_times || {})
+                            .map(
+                              ([key, time]) =>
+                                `${stop.frequency === "daily" ? "Daily" : stop.frequency === "weekly" ? weekdayNames[Number(key)] : `Date ${key}`}: ${time}`,
+                            )
+                            .join("; ") || "Automatic timing"}
+                        </small>
+                      </td>
                       <td>{stop.duration} min</td>
                       <td>{stop.priority}</td>
                     </tr>
@@ -1341,6 +1375,7 @@ export function RouteWizard({
                 </tbody>
               </table>
             </div>
+            {preview}
             {draft.id && (
               <p className="notice">
                 Changes apply to future daily plans. Today’s generated visits
@@ -1350,7 +1385,8 @@ export function RouteWizard({
             )}
           </section>
         )}
-        <div className="wizard-actions">
+        <div className="wizard-actions wizard-navigation">
+          <span className="wizard-step-position">Step {step + 1} of 4</span>
           <button
             type="button"
             className="secondary"
@@ -1364,6 +1400,130 @@ export function RouteWizard({
           </button>
         </div>
       </form>
+      {timingEdit && (
+        <Modal
+          title={`Edit timing: ${customerName(timingEdit.customerId)}`}
+          onClose={() => setTimingEdit(null)}
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              setTimingError("");
+              if (
+                !timingEdit.automatic &&
+                !/^([01]\d|2[0-3]):[0-5]\d$/.test(timingEdit.time)
+              ) {
+                setTimingError("Choose a valid visit time");
+                return;
+              }
+              if (
+                !Number.isInteger(timingEdit.duration) ||
+                timingEdit.duration < 1 ||
+                timingEdit.duration > 480
+              ) {
+                setTimingError("Choose a duration from 1 to 480 minutes");
+                return;
+              }
+              const stop = draft.customers.find(
+                (item) => item.customer_id === timingEdit.customerId,
+              )!;
+              const times = { ...stop.visit_times };
+              delete times[timingEdit.key];
+              if (!timingEdit.automatic)
+                times[timingEdit.key] = timingEdit.time;
+              changeStop(stop.customer_id, {
+                visit_times: times,
+                duration: timingEdit.duration,
+                priority: timingEdit.priority,
+              });
+              setTimingEdit(null);
+              setError("");
+            }}
+          >
+            <Feedback error={timingError} />
+            <p>
+              Time applies to{" "}
+              {scheduleFrequency === "daily"
+                ? "every daily visit"
+                : scheduleFrequency === "weekly"
+                  ? weekdayNames[Number(timingEdit.key)]
+                  : `date ${timingEdit.key} of every month`}
+              . Duration and priority apply to this customer across its selected
+              days/dates.
+            </p>
+            <label className="check-label">
+              <input
+                type="checkbox"
+                checked={timingEdit.automatic}
+                onChange={(event) =>
+                  setTimingEdit({
+                    ...timingEdit,
+                    automatic: event.target.checked,
+                  })
+                }
+              />
+              Calculate time automatically
+            </label>
+            {!timingEdit.automatic && (
+              <label>
+                Visit time
+                <input
+                  type="time"
+                  required
+                  value={timingEdit.time}
+                  onChange={(event) =>
+                    setTimingEdit({ ...timingEdit, time: event.target.value })
+                  }
+                />
+              </label>
+            )}
+            <div className="form-grid">
+              <label>
+                Duration (minutes)
+                <input
+                  type="number"
+                  min={1}
+                  max={480}
+                  required
+                  value={timingEdit.duration}
+                  onChange={(event) =>
+                    setTimingEdit({
+                      ...timingEdit,
+                      duration: Number(event.target.value),
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Priority
+                <select
+                  value={timingEdit.priority}
+                  onChange={(event) =>
+                    setTimingEdit({
+                      ...timingEdit,
+                      priority: event.target.value as RouteStop["priority"],
+                    })
+                  }
+                >
+                  <option value="low">Low</option>
+                  <option value="normal">Normal</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
+            </div>
+            <div className="wizard-actions">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setTimingEdit(null)}
+              >
+                Cancel
+              </button>
+              <button className="primary">Apply Timing</button>
+            </div>
+          </form>
+        </Modal>
+      )}
       {picker && (
         <Modal title={pickerTitle} onClose={() => setPicker(null)}>
           <label>
@@ -1386,9 +1546,7 @@ export function RouteWizard({
                       setPickerSelected(
                         event.target.checked
                           ? [...pickerSelected, customer.id]
-                          : pickerSelected.filter(
-                              (id) => id !== customer.id,
-                            ),
+                          : pickerSelected.filter((id) => id !== customer.id),
                       )
                     }
                   />

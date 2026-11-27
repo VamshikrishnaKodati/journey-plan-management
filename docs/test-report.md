@@ -1,5 +1,7 @@
 # Journey Plan verification report
 
+Latest UI review: [Route creation and schedule configuration, 27 November 2026](route-ui-review-2026-11-27.md): 55 baseline server/calendar checks plus 6 timing checks passed; 12 route browser cases passed, followed by 3 passing selection-layout reruns. The linked report records exact scope and evidence.
+
 Latest module review: [Track Progress - Update 3, 27 November 2026](track-progress-review-2026-11-27.md). This includes date ranges, matching summaries, report export, read-only actions and mobile browser verification. Prior reports below retain their original scope and execution dates.
 
 Production deployment update, 27 November 2026: the web application is live at **https://journey-plan-management.vercel.app** on Vercel with Neon PostgreSQL, and the Expo React Native client in `mobile/` type-checks and bundles. Production checks passed for `/api/health` (`database: ok`), login, `/api/today` for both sales accounts, static asset caching and automated axe scans (0 violations on dashboard, customers, mobile visits and customer details). The current local suite passes **55 server/calendar checks**. See [deployment.md](deployment.md#production-verification) for the exact evidence.

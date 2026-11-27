@@ -1,271 +1,365 @@
-import { expect } from "@playwright/test";
+﻿import { expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import {
-  test,
-  signIn,
-  signOut,
-  navigate,
-} from "./fixtures.js";
+import { test, signIn, signOut, navigate } from "./fixtures.js";
 
-async function openWizard(
-  page,
-  { name = "Mixed frequency route", code = "FREQ-UI" } = {},
-) {
+async function openWizard(page, { from, to } = {}) {
   await signIn(page, "admin_test");
   await navigate(page, "Routes");
   await page.getByRole("button", { name: "Create route", exact: true }).click();
-  await page.getByLabel("Route name", { exact: true }).fill(name);
-  await page.getByLabel("Route code", { exact: true }).fill(code);
+  await page
+    .getByLabel("Route name", { exact: true })
+    .fill("Compact schedule route");
+  await page.getByLabel("Route code", { exact: true }).fill("COMPACT-1");
+  if (from) await page.getByLabel("Valid from", { exact: true }).fill(from);
+  if (to) await page.getByLabel("Valid to", { exact: true }).fill(to);
   await page.getByLabel("Country", { exact: true }).fill("India");
   await page.getByLabel("State", { exact: true }).fill("West Bengal");
   await page.getByLabel("City", { exact: true }).fill("Durgapur");
-  for (const [label, id] of [
+  for (const [name, id] of [
     ["Company", "1"],
     ["Warehouse", "2"],
     ["Vehicle", "3"],
     ["Assignment role", "5"],
     ["Primary employee", "2"],
   ])
-    await page
-      .getByRole("combobox", { name: label, exact: true })
-      .selectOption(id);
+    await page.getByRole("combobox", { name, exact: true }).selectOption(id);
   await page.getByRole("button", { name: "Next", exact: true }).click();
 }
-
-async function addCustomers(page, frequency, names) {
+async function choose(page, frequency, names) {
   await page
+    .getByRole("tablist", { name: "Visit frequencies", exact: true })
     .getByRole("tab", { name: new RegExp(`^${frequency}`) })
     .click();
-  await page
-    .getByRole("button", { name: "Add customers", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog");
   for (const name of names)
-    await dialog
-      .getByRole("checkbox", { name: new RegExp(`^${name}`) })
-      .check();
-  await dialog
-    .getByRole("button", { name: "Add selected", exact: true })
+    await page.getByRole("checkbox", { name: new RegExp(`^${name}`) }).check();
+}
+async function scheduleTab(page, name) {
+  await page
+    .getByRole("tablist", { name: "Schedule frequencies", exact: true })
+    .getByRole("tab", { name: new RegExp(`^${name}`) })
     .click();
 }
-
-async function addToWeekday(page, day, names) {
-  await page.getByRole("tab", { name: /^Weekly/ }).click();
-  const card = page.getByRole("region", { name: `${day} schedule` });
-  await card
-    .getByRole("button", { name: "Add customers", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog");
-  for (const name of names)
-    await dialog
-      .getByRole("checkbox", { name: new RegExp(`^${name}`) })
-      .check();
-  await dialog
-    .getByRole("button", { name: "Add selected", exact: true })
-    .click();
-}
-
-async function addToMonthDate(page, day, names) {
-  await page.getByRole("tab", { name: /^Monthly/ }).click();
+async function weekday(page, day) {
+  await scheduleTab(page, "Weekly");
   await page
-    .getByRole("button", { name: new RegExp(`^${day} of every month`) })
+    .getByRole("tablist", { name: "Weekdays" })
+    .getByRole("tab", { name: new RegExp(`^${day}`) })
     .click();
-  const panel = page.getByRole("region", {
+  return page.getByRole("tabpanel", { name: `${day} schedule`, exact: true });
+}
+async function monthDate(page, day) {
+  await scheduleTab(page, "Monthly");
+  await page
+    .getByRole("button", { name: new RegExp(`^${day} of every month,`) })
+    .click();
+  return page.getByRole("region", {
     name: `Customers on date ${day}`,
+    exact: true,
   });
+}
+async function add(page, panel, names) {
   await panel
-    .getByRole("button", { name: "Add customers", exact: true })
+    .getByRole("button", { name: "Add Customers", exact: true })
     .click();
-  const dialog = page.getByRole("dialog");
   for (const name of names)
-    await dialog
+    await page
+      .getByRole("dialog")
       .getByRole("checkbox", { name: new RegExp(`^${name}`) })
       .check();
-  await dialog
-    .getByRole("button", { name: "Add selected", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Add selected", exact: true }).click();
 }
-
-test("mixed customer recurrences show counts, complete review, saved editing and today's eligible visits", async ({
-  page,
-}) => {
-  test.setTimeout(90000);
-  await openWizard(page);
-  await addCustomers(page, "Daily", ["Bhola Variety"]);
-  await addCustomers(page, "Weekly", ["Bose Electronics"]);
-  await addCustomers(page, "Monthly", ["City Provisions"]);
-  const counts = page.getByRole("group", { name: "Customer frequency counts" });
-  for (const value of [
-    "Daily: 1 customer",
-    "Weekly: 1 customer",
-    "Monthly: 1 customer",
-  ])
-    await expect(counts).toContainText(value);
-  await page.getByRole("tab", { name: /^Daily/ }).click();
-  await expect(
-    page.getByRole("tabpanel", { name: "Daily customers" }),
-  ).toContainText("Bhola Variety");
-  await page.getByRole("tab", { name: /^Weekly/ }).click();
-  await expect(
-    page.getByRole("tabpanel", { name: "Weekly customers" }),
-  ).toContainText("Bose Electronics");
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await addToWeekday(page, "Mon", ["Bose Electronics"]);
-  await addToWeekday(page, "Wed", ["Bose Electronics"]);
-  await addToWeekday(page, "Fri", ["Bose Electronics"]);
-  for (const day of ["Mon", "Wed", "Fri"])
-    await expect(
-      page.getByRole("region", { name: `${day} schedule` }),
-    ).toContainText("Bose Electronics");
-  const me = await (await page.request.get("/api/me")).json();
-  const todayNumber = Number(me.date.slice(8, 10));
-  await addToMonthDate(page, todayNumber, ["City Provisions"]);
-  if (todayNumber !== 31) await addToMonthDate(page, 31, ["City Provisions"]);
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  const review = page.locator(".review-panel");
-  await expect(review).toContainText("Daily schedule");
-  await expect(review).toContainText("Weekly schedule");
-  await expect(review).toContainText("Monthly schedule");
-  await expect(review).toContainText("Mon");
-  await expect(review).toContainText("Date 31");
-  await expect(review).toContainText("West Bengal");
-  await page.evaluate(() => window.scrollTo(0, 0));
+async function action(page, panel, name, verb) {
+  await panel
+    .getByRole("row")
+    .filter({ hasText: name })
+    .getByRole("button", { name: `Actions for ${name}`, exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: verb, exact: true }).click();
+}
+async function edit(page, panel, name, { time, duration, priority } = {}) {
+  await action(page, panel, name, "Edit Timing");
+  if (time) {
+    await page
+      .getByRole("checkbox", {
+        name: "Calculate time automatically",
+        exact: true,
+      })
+      .uncheck();
+    await page.getByLabel("Visit time", { exact: true }).fill(time);
+  }
+  if (duration)
+    await page
+      .getByLabel("Duration (minutes)", { exact: true })
+      .fill(String(duration));
+  if (priority)
+    await page
+      .getByRole("combobox", { name: "Priority", exact: true })
+      .selectOption(priority);
+  await page.getByRole("button", { name: "Apply Timing", exact: true }).click();
+}
+async function snapshot(page, name) {
+  await page.evaluate(() => {
+    window.scrollTo(0, 0);
+    document
+      .querySelectorAll(".table-wrap")
+      .forEach((node) => (node.scrollLeft = 0));
+  });
   await page.screenshot({
-    path: `test-results/schedule-review-${test.info().project.name}.png`,
+    path: test.info().outputPath(name + ".png"),
     fullPage: true,
   });
+}
+
+test("compact selection supports search, bulk selection, frequency moves, sequencing and saved timing", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await openWizard(page);
+  await page.getByLabel("Search customers", { exact: true }).fill("Variety");
+  await page
+    .getByRole("checkbox", {
+      name: "Select all matching customers",
+      exact: true,
+    })
+    .check();
+  await expect(page.locator(".selection-total")).toContainText("3");
+  await page
+    .getByRole("checkbox", {
+      name: "Select all matching customers",
+      exact: true,
+    })
+    .uncheck();
+  await expect(page.locator(".selection-total")).toContainText("0");
+  await page.getByLabel("Search customers", { exact: true }).clear();
+  await choose(page, "Daily", ["Bhola Variety", "Bose Electronics"]);
+  await choose(page, "Weekly", ["Bhola Variety"]);
+  await expect(
+    page
+      .getByRole("tablist", { name: "Visit frequencies", exact: true })
+      .getByRole("tab", { name: /^Daily/ }),
+  ).toContainText("1 customer");
+  await page.getByRole("checkbox", { name: /^Bhola Variety/ }).uncheck();
+  await choose(page, "Daily", ["Bhola Variety"]);
+  await choose(page, "Weekly", ["City Provisions"]);
+  await choose(page, "Monthly", ["Dutta Variety"]);
+  await expect(page.locator(".selection-total")).toContainText("4");
+  expect(
+    await page
+      .locator(".compact-customer-row")
+      .evaluateAll((rows) =>
+        rows.every((row) => row.getBoundingClientRect().height <= 72),
+      ),
+  ).toBeTruthy();
+  await snapshot(page, "compact-customers");
+  await expect(
+    page.getByRole("button", { name: "Next", exact: true }),
+  ).toBeInViewport();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  const daily = page.getByRole("tabpanel", {
+    name: "Daily schedule",
+    exact: true,
+  });
+  // Selection order remains stable: Bose was retained while Bhola moved back into Daily.
+  await expect(daily.locator("tbody tr").first()).toContainText(
+    "Bose Electronics",
+  );
+  if (test.info().project.name === "desktop-chromium")
+    await daily
+      .getByRole("button", { name: /^Drag to reorder .*Bose Electronics/ })
+      .dragTo(daily.getByRole("row").filter({ hasText: "Bhola Variety" }));
+  else await action(page, daily, "Bose Electronics", "Move Later");
+  await expect(daily.locator("tbody tr").first()).toContainText(
+    "Bhola Variety",
+  );
+  await edit(page, daily, "Bhola Variety", {
+    time: "09:15",
+    duration: 45,
+    priority: "high",
+  });
+  await expect(
+    daily.getByRole("row").filter({ hasText: "Bose Electronics" }),
+  ).toContainText("10:00");
+  await page.getByLabel("First visit time", { exact: true }).fill("08:00");
+  await page
+    .getByRole("button", { name: "Apply Time to All", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Custom times cleared");
+  await expect(
+    daily.getByRole("row").filter({ hasText: "Bhola Variety" }),
+  ).toContainText("08:00");
+  await edit(page, daily, "Bhola Variety", { time: "08:15" });
+  await add(page, await weekday(page, "Mon"), ["City Provisions"]);
+  await add(page, await weekday(page, "Wed"), ["City Provisions"]);
+  for (const day of [1, 15, 31])
+    await add(page, await monthDate(page, day), ["Dutta Variety"]);
+  await snapshot(page, "compact-monthly");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.locator(".review-panel")).toContainText(
+    "Daily: 2 customers",
+  );
+  await expect(page.locator(".review-panel")).toContainText("Date 31");
+  await expect(page.locator(".review-panel")).toContainText("Daily: 08:15");
   await page.getByRole("button", { name: "Save route", exact: true }).click();
+  await expect(
+    page.getByRole("cell", { name: "Compact schedule route", exact: true }),
+  ).toBeVisible();
+  const saved = (await (await page.request.get("/api/admin/routes")).json())[0];
+  expect(saved.customers.map((stop) => stop.customer_id)).toEqual([
+    4, 10, 9, 2,
+  ]);
+  expect(saved.customers[0].visit_times).toEqual({ daily: "08:15" });
+  expect(saved.customers[0].duration).toBe(45);
+  expect(saved.customers[0].priority).toBe("high");
+  expect(saved.customers[2].weekdays).toEqual([1, 3]);
+  expect(saved.customers[3].month_dates).toEqual([1, 15, 31]);
+});
+
+test("day and date timing edit round-trips and combined preview matches generated Journey Plan", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await openWizard(page, { from: "2026-12-01", to: "2026-12-31" });
+  await choose(page, "Daily", ["Bhola Variety", "Bose Electronics"]);
+  await choose(page, "Weekly", ["City Provisions"]);
+  await choose(page, "Monthly", ["Dutta Variety"]);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  const tue = await weekday(page, "Tue");
+  await add(page, tue, ["City Provisions"]);
+  await edit(page, tue, "City Provisions", { time: "10:30" });
+  await expect(
+    tue.locator("tbody tr").first().locator("td").first(),
+  ).toHaveText("1");
+  const day = await monthDate(page, 15);
+  await add(page, day, ["Dutta Variety"]);
+  await edit(page, day, "Dutta Variety", { time: "11:15" });
+  await expect(
+    day.locator("tbody tr").first().locator("td").first(),
+  ).toHaveText("1");
+  await page.getByLabel("Preview date", { exact: true }).fill("2026-12-15");
+  const preview = page.getByRole("region", {
+    name: "Journey Plan preview",
+    exact: true,
+  });
+  await expect(preview.locator("tbody tr")).toHaveCount(4);
+  expect(
+    await preview.locator("tbody tr td:last-child").allTextContents(),
+  ).toEqual(["09:00", "09:30", "10:30", "11:15"]);
+  await expect(preview).toContainText("11:45");
+  await snapshot(page, "combined-preview");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Save route", exact: true }).click();
+  const response = await page.request.get(
+    "/api/admin/progress?date=2026-12-15",
+  );
+  expect(response.ok()).toBeTruthy();
+  const generated = await response.json();
+  expect(generated.stops.map((stop) => stop.scheduled_time)).toEqual([
+    "09:00",
+    "09:30",
+    "10:30",
+    "11:15",
+  ]);
   const row = page.getByRole("row").filter({
     has: page.getByRole("cell", {
-      name: "Mixed frequency route",
+      name: "Compact schedule route",
       exact: true,
     }),
   });
-  await expect(row).toContainText("Daily, Weekly, Monthly");
-  await row.getByRole("button", { name: /^Actions for / }).click();
-  await page.getByRole("menuitem", { name: "View", exact: true }).click();
-  const details = page.getByRole("dialog");
-  await expect(details).toContainText("Weekly - Mon, Wed, Fri");
-  await expect(details).toContainText("Monthly - dates");
-  await expect(details).toContainText("West Bengal");
-  await page.getByRole("button", { name: "Close", exact: true }).click();
   await row.getByRole("button", { name: /^Actions for / }).click();
   await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(
-    page.getByRole("tabpanel", { name: "Daily customers" }),
-  ).toContainText("Bhola Variety");
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByRole("tab", { name: /^Weekly/ }).click();
   await expect(
-    page.getByRole("region", { name: "Wed schedule" }),
-  ).toContainText("Bose Electronics");
-  await page.getByRole("tab", { name: /^Monthly/ }).click();
-  await page
-    .getByRole("button", { name: new RegExp(`^${todayNumber} of every month`) })
-    .click();
+    (await weekday(page, "Tue"))
+      .getByRole("row")
+      .filter({ hasText: "City Provisions" }),
+  ).toContainText("10:30");
   await expect(
-    page.getByRole("region", { name: `Customers on date ${todayNumber}` }),
-  ).toContainText("City Provisions");
+    (await monthDate(page, 15))
+      .getByRole("row")
+      .filter({ hasText: "Dutta Variety" }),
+  ).toContainText("11:15");
   await page
     .getByRole("button", { name: "Back to routes", exact: true })
     .click();
   await signOut(page);
   await signIn(page);
-  await expect(
-    page
-      .getByRole("button")
-      .filter({
-        has: page.getByRole("heading", { name: "Bhola Variety", exact: true }),
-      }),
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole("button")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "City Provisions",
-          exact: true,
-        }),
-      }),
-  ).toBeVisible();
-  await page
-    .getByRole("button")
-    .filter({
-      has: page.getByRole("heading", { name: "City Provisions", exact: true }),
-    })
-    .click();
-  await expect(page.getByRole("dialog")).toContainText("Monthly - dates");
-  await page
-    .getByRole("button", { name: "Close customer details", exact: true })
-    .click();
-  const weekday = new Date(`${me.date}T12:00:00Z`).getUTCDay();
-  await expect(
-    page
-      .getByRole("button")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "Bose Electronics",
-          exact: true,
-        }),
-      }),
-  ).toHaveCount([1, 3, 5].includes(weekday) ? 1 : 0);
+  const today = await (await page.request.get("/api/today")).json();
+  expect(today.plans).toHaveLength(0);
 });
 
-test("weekly days and monthly dates are assigned per customer with accessible controls", async ({
+test("validation waits for Next, checks cross-frequency conflicts and retains accessible responsive controls", async ({
   page,
 }) => {
-  test.setTimeout(90000);
-  await openWizard(page, {
-    name: "Day and date route",
-    code: "FREQ-DAY",
-  });
-  await addCustomers(page, "Daily", ["Raja Variety"]);
-  await addCustomers(page, "Weekly", ["Bhola Variety", "Bose Electronics"]);
-  await addCustomers(page, "Monthly", ["City Provisions", "Dutta Variety"]);
+  test.setTimeout(120000);
+  await openWizard(page, { from: "2026-11-01", to: "2026-12-31" });
+  await choose(page, "Daily", ["Bhola Variety"]);
+  await choose(page, "Weekly", ["Bose Electronics"]);
+  await choose(page, "Monthly", ["City Provisions"]);
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await addToWeekday(page, "Mon", ["Bhola Variety"]);
-  await addToWeekday(page, "Wed", ["Bhola Variety"]);
-  await addToWeekday(page, "Fri", ["Bose Electronics"]);
+  await scheduleTab(page, "Weekly");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "needs at least one weekly day",
+  );
+  const monday = await weekday(page, "Mon");
+  await add(page, monday, ["Bose Electronics"]);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "needs at least one monthly date",
+  );
+  const monthly = await monthDate(page, 30);
+  await add(page, monthly, ["City Provisions"]);
+  await edit(page, await weekday(page, "Mon"), "Bose Electronics", {
+    time: "11:00",
+    duration: 60,
+  });
+  await edit(page, await monthDate(page, 30), "City Provisions", {
+    time: "11:30",
+  });
+  await page.getByLabel("Preview date", { exact: true }).fill("2026-11-27");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("2026-11-30");
+  await edit(page, await monthDate(page, 30), "City Provisions", {
+    time: "12:00",
+  });
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(
-    page.getByRole("region", { name: "Mon schedule" }),
-  ).toContainText("Bhola Variety");
-  await expect(
-    page.getByRole("region", { name: "Wed schedule" }),
-  ).toContainText("Bhola Variety");
-  await expect(
-    page.getByRole("region", { name: "Fri schedule" }),
-  ).not.toContainText("Bhola Variety");
-  await expect(
-    page.getByRole("region", { name: "Fri schedule" }),
-  ).toContainText("Bose Electronics");
-  await addToMonthDate(page, 1, ["City Provisions"]);
-  await addToMonthDate(page, 15, ["City Provisions"]);
-  await addToMonthDate(page, 31, ["Dutta Variety"]);
-  await page
-    .getByRole("button", { name: /^15 of every month/ })
-    .click();
-  await expect(
-    page.getByRole("region", { name: "Customers on date 15" }),
-  ).toContainText("City Provisions");
-  await expect(
-    page.getByRole("region", { name: "Customers on date 15" }),
-  ).not.toContainText("Dutta Variety");
-  await page.getByRole("tab", { name: /^Daily/ }).click();
-  await page.getByLabel("First visit time", { exact: true }).fill("08:00");
-  await page
-    .getByRole("button", { name: "Apply time to all", exact: true })
-    .click();
-  await expect(
-    page.getByRole("tabpanel", { name: "Daily schedule" }),
-  ).toContainText("08:00");
+    page.getByRole("heading", { name: "Review route", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await monthDate(page, 30);
+  expect(
+    await page
+      .locator(".schedule-date-grid")
+      .evaluate(
+        (node) => getComputedStyle(node).gridTemplateColumns.split(" ").length,
+      ),
+  ).toBe(7);
   expect(
     await page.evaluate(
       () =>
         document.documentElement.scrollWidth >
         document.documentElement.clientWidth,
     ),
-  ).toBe(false);
+  ).toBeFalsy();
+  expect(
+    await page
+      .locator(
+        ".date-cell,.weekday-tabs button,.frequency-choices button,.record-action-trigger,.sequence-handle,.wizard-navigation button",
+      )
+      .evaluateAll((nodes) =>
+        nodes
+          .filter((node) => {
+            const r = node.getBoundingClientRect();
+            return (
+              r.width > 0 && r.height > 0 && (r.width < 44 || r.height < 44)
+            );
+          })
+          .map((node) => node.textContent),
+      ),
+  ).toEqual([]);
   expect(
     (
       await new AxeBuilder({ page })
@@ -273,39 +367,5 @@ test("weekly days and monthly dates are assigned per customer with accessible co
         .analyze()
     ).violations,
   ).toEqual([]);
-  expect(
-    await page
-      .locator(".date-cell, .weekday-card button")
-      .evaluateAll((elements) =>
-        elements.some((element) => {
-          const rect = element.getBoundingClientRect();
-          return rect.width < 44 || rect.height < 44;
-        }),
-      ),
-  ).toBe(false);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({
-    path: `test-results/schedule-monthly-${test.info().project.name}.png`,
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(page.locator(".review-panel")).toContainText(
-    "Monthly schedule",
-  );
-  await page.getByRole("button", { name: "Save route", exact: true }).click();
-  const catalog = await (await page.request.get("/api/admin/catalog")).json();
-  const idOf = (name) =>
-    catalog.customers.find((customer) => customer.name === name).id;
-  const saved = (await (await page.request.get("/api/admin/routes")).json())[0];
-  const stops = Object.fromEntries(
-    saved.customers.map((stop) => [stop.customer_id, stop]),
-  );
-  expect(stops[idOf("Raja Variety")].frequency).toBe("daily");
-  expect(stops[idOf("Bhola Variety")].weekdays).toEqual([1, 3]);
-  expect(stops[idOf("Bose Electronics")].weekdays).toEqual([5]);
-  expect(stops[idOf("City Provisions")].month_dates).toEqual([1, 15]);
-  expect(stops[idOf("Dutta Variety")].month_dates).toEqual([31]);
-  expect(saved.country).toBe("India");
-  expect(saved.state).toBe("West Bengal");
-  expect(saved.city).toBe("Durgapur");
+  await snapshot(page, "schedule-accessibility");
 });

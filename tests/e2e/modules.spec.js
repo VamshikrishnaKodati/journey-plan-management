@@ -69,32 +69,29 @@ test("four-step route wizard configures assignments, customer sequence, schedule
     .getByRole("combobox", { name: "Primary employee", exact: true })
     .selectOption("2");
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page
-    .getByRole("button", { name: "Add customers", exact: true })
-    .click();
-  const checkboxes = page.locator(
-    '.route-customer-selection input[type="checkbox"]',
-  );
-  await checkboxes.nth(0).check();
-  await checkboxes.nth(1).check();
-  await page
-    .getByRole("button", { name: "Add selected", exact: true })
-    .click();
+  await page.getByRole("checkbox", { name: /^Bhola Variety/ }).check();
+  await page.getByRole("checkbox", { name: /^Bose Electronics/ }).check();
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  await page
-    .getByLabel("Duration for Bhola Variety", { exact: true })
-    .fill("45");
-  await page
-    .getByLabel("Priority for Bhola Variety", { exact: true })
-    .selectOption("high");
-  await expect(
-    page.getByRole("row").filter({ hasText: "Bose Electronics" }),
-  ).toContainText("09:45");
-  await page
-    .getByRole("row")
-    .filter({ hasText: "Bhola Variety" })
-    .getByRole("button", { name: "Move later" })
+  const daily = page.getByRole("tabpanel", { name: "Daily schedule" });
+  const bhola = daily.getByRole("row").filter({ hasText: "Bhola Variety" });
+  await bhola
+    .getByRole("button", { name: "Actions for Bhola Variety" })
     .click();
+  await page
+    .getByRole("menuitem", { name: "Edit Timing", exact: true })
+    .click();
+  await page.getByLabel("Duration (minutes)", { exact: true }).fill("45");
+  await page
+    .getByRole("combobox", { name: "Priority", exact: true })
+    .selectOption("high");
+  await page.getByRole("button", { name: "Apply Timing", exact: true }).click();
+  await expect(
+    daily.getByRole("row").filter({ hasText: "Bose Electronics" }),
+  ).toContainText("09:45");
+  await bhola
+    .getByRole("button", { name: "Actions for Bhola Variety" })
+    .click();
+  await page.getByRole("menuitem", { name: "Move Later", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Review route" }),
@@ -124,18 +121,14 @@ test("four-step route wizard configures assignments, customer sequence, schedule
     .getByRole("combobox", { name: "Today’s route", exact: true })
     .selectOption({ label: name });
   await expect(
-    page
-      .getByRole("button")
-      .filter({
-        has: page.getByRole("heading", { name: "Bhola Variety", exact: true }),
-      }),
+    page.getByRole("button").filter({
+      has: page.getByRole("heading", { name: "Bhola Variety", exact: true }),
+    }),
   ).toBeVisible();
   await expect(
-    page
-      .getByRole("button")
-      .filter({
-        has: page.getByRole("heading", { name: "Bhola Variety", exact: true }),
-      }),
+    page.getByRole("button").filter({
+      has: page.getByRole("heading", { name: "Bhola Variety", exact: true }),
+    }),
   ).toContainText("09:30");
 });
 
@@ -271,11 +264,9 @@ test("mobile route map, unplanned visit, customer context and admin progress are
   }
   await signIn(page);
   await expect(
-    page
-      .getByRole("button")
-      .filter({
-        has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
-      }),
+    page.getByRole("button").filter({
+      has: page.getByRole("heading", { name: "Raja Variety", exact: true }),
+    }),
   ).toContainText("09:00");
   await page.route("https://tile.openstreetmap.org/**", (route) =>
     route.abort(),
@@ -302,14 +293,12 @@ test("mobile route map, unplanned visit, customer context and admin progress are
     .getByRole("button", { name: "Add visit", exact: true })
     .click();
   await expect(
-    page
-      .getByRole("button")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "Puja Electronics",
-          exact: true,
-        }),
+    page.getByRole("button").filter({
+      has: page.getByRole("heading", {
+        name: "Puja Electronics",
+        exact: true,
       }),
+    }),
   ).toBeVisible();
   await page.getByRole("button", { name: /^Unplanned/ }).click();
   await expect(page.locator(".customer-card")).toHaveCount(1);

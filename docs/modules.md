@@ -14,8 +14,8 @@ The PDF, Word reference, all eight supplied screenshots, and the user's confirma
 | Route directory | Searchable route table with code/company/validity/frequency/status/assignee; create/edit/delete | Route-list screenshot |
 | Basic route information | Name/code; validity dates; Country/State/City; active status; company-dependent warehouse/vehicle; role-dependent primary employee | Word and route-creation screenshots |
 | Four-step wizard | Basic Information, Frequency and customers, Schedule, Review; Back/Next; retained values and validation | Route-creation screenshots |
-| Route customers | Company-scoped selection, removal, duplicate prevention and editable sequence; each customer belongs to one Daily/Weekly/Monthly bucket | Customers step and schedule rows |
-| Scheduling | Frequency-first Daily/Weekly/Monthly buckets; day-wise weekly assignment; date-wise monthly assignment; per-customer time, duration, priority and sequence; first-visit time with Apply time to all; counts, date preview and due-only plan generation | [Update 2 scheduling rules](visit-scheduling.md) |
+| Route customers | Company-scoped compact checkbox selection, search/assignment filters, bulk selection and direct frequency moves; unique customers and drag/menu ordering | [Route UI review](route-ui-review-2026-11-27.md) |
+| Scheduling | Daily/Weekly/Monthly controls, weekday tabs and seven-column monthly grid; compact timing table; saved weekday/date clocks; sequential reset; combined dated preview and matching generation; conflict checks across validity | [Scheduling rules](visit-scheduling.md) and [UI evidence](route-ui-review-2026-11-27.md) |
 | Review and maintenance | Configuration summary; edit; deactivate/reactivate; archive deletion with preserved visits | Review step and route-list actions |
 | Dated Journey Plans | Idempotent generation for eligible routes; explicit one-day plans remain supported | PDF dates plus route validity/frequency |
 | Mobile route overview | Route selector, total/visited/remaining counters, completion, refresh and stop sequence | Mobile screenshot |

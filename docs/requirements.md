@@ -49,3 +49,8 @@ Use a four-pixel spacing scale, neutral surfaces, one dark green accent, system 
 ## Update 3 - Track Progress
 
 The monitoring report adds inclusive From/To dates; customer name/code search; Route, Salesperson, Journey Plan, Daily/Weekly/Monthly frequency and outcome filters; Search/Reset/Refresh; matching sales/completion summaries; sorting, pagination and full filtered export. Completion is Visited + Zero Sales; Pending/Missed are excluded. Read-only three-dot actions show visit details, notes, saved orders and timestamps. See [business rules](track-progress.md) and the [actual verification report](track-progress-review-2026-11-27.md).
+
+
+## Route creation UI review
+
+The four-step wizard incorporates UI-01 through UI-20 from the supplied UI review: compact frequency/customer selection, direct moves and bulk filters, three-dot timing actions and reordering, per-weekday/date tables and clocks, seven-column dates, deferred validation, sticky navigation and a combined non-overlapping date preview. See the [acceptance checklist and actual execution report](route-ui-review-2026-11-27.md).
